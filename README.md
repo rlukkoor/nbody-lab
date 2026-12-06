@@ -2,7 +2,7 @@
 
 [![Eclipse check](https://github.com/rlukkoor/nbody-lab/actions/workflows/eclipse-check.yml/badge.svg)](https://github.com/rlukkoor/nbody-lab/actions/workflows/eclipse-check.yml)
 
-**Live:**[nbody-lab.lunar-lab.workers.dev](https://nbody-lab.lunar-lab.workers.dev/)
+**Live:** [nbody-lab.lunar-lab.workers.dev](https://nbody-lab.lunar-lab.workers.dev/)
 
 An N body ephemeris engine written from scratch in plain JavaScript, and an interactive lab that shows what it can do and proves it is right. The engine integrates the Solar System from JPL's own starting positions and is checked against JPL's ephemeris and against NASA's catalog of five thousand years of eclipses. It runs in the browser or in Node, with no dependencies and no build step.
 
