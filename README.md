@@ -33,7 +33,7 @@ The eclipse comparison finds the instant the engine's Moon throws its shadow clo
 
 ## The engine
 
-`nbody.js` is one file. In the browser it defines `window.NBody`; in Node it is a module.
+`nbody.js` is one file, version 1.0.0, the same file in the lab and in both atlases. In the browser it defines `window.NBody`; in Node it is a module.
 
 - **Integrators:** classic Runge Kutta (rk4), leapfrog, Yoshida 4th order (symplectic), and adaptive Dormand Prince 5(4) (dopri5)
 - **Physics:** direct summation gravity between every pair of bodies, the Sun's post Newtonian (relativity) correction, Earth's J2 acting on the Moon, and the Moon's tidal slowing

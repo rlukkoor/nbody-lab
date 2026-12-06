@@ -1,5 +1,7 @@
 /*
- * nbody.js  v0.9.0  (tides and Earth's oblateness on the Moon; spacecraft, sky events, resonances, small bodies, launch windows)
+ * nbody.js  v1.0.0  (one engine for the N Body Lab, the Solar System Atlas and the Exoplanet Atlas: Earth's J2 and tides
+ *   on the Moon, exoplanet systems with measured orientation and transit geometry, spacecraft, sky events,
+ *   resonances, small bodies, launch windows)
  * N Body Ephemeris Engine. No dependencies. Works in the browser (window.NBody)
  * and in Node (require('./nbody.js')).
  *
@@ -13,7 +15,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const VERSION = '0.9.0';
+  const VERSION = '1.0.0';
 
   // ---------------------------------------------------------------- constants
   const K_GAUSS = 0.01720209895;              // Gaussian gravitational constant
@@ -1659,8 +1661,36 @@
     return tune;
   }
 
-  function buildExoplanetSystem(data, { jd, massScale = 1, massScales = {}, extra = [], fallbackJd, tune = null, circular = false, noBinaryTune = false } = {}) {
-    if (data.binary && data.star2 && !tune && !noBinaryTune) tune = binaryTune(data, { jd, massScale, massScales, fallbackJd, circular });
+  function buildExoplanetSystem(data, opts = {}) {
+    // Strongly interacting systems whose published phases only hold at the fit's own epoch (data.nbody_epoch_bjd,
+    // for example nu Octantis's planet inside a binary): build there and integrate to the date asked for, rather
+    // than winding each orbit forward as a lone ellipse, which in such systems puts the bodies in the wrong places
+    const ep = data.nbody_epoch_bjd;
+    if (ep && !opts._atEpoch && isFinite(opts.jd) && Math.abs(opts.jd - ep) > 1e-6) {
+      const sys = buildExoplanetSystem(data, Object.assign({}, opts, { jd: ep, fallbackJd: opts.fallbackJd ?? ep, _atEpoch: true }));
+      let pMin = Infinity; for (let k = 1; k < sys.n; k++) pMin = Math.min(pMin, sys.meta[k].periodDays || Infinity);
+      createIntegrator('dopri5', { rtol: 1e-11, hMax: pMin / 20 }).advanceTo(sys, opts.jd);
+      sys.t0 = sys.t;
+      return sys;
+    }
+    return buildAt(data, opts);
+  }
+
+  function buildAt(data, { jd, massScale = 1, massScales = {}, extra = [], fallbackJd, tune = null, circular = false, noBinaryTune = false, orient = null } = {}) {
+    if (data.binary && data.star2 && !tune && !noBinaryTune && !data.no_binary_tune) tune = binaryTune(data, { jd, massScale, massScales, fallbackJd, circular, orient });
+    // orient (optional, for 3D views): measured sky inclinations and nodes, { binary: { inc_deg, node_deg },
+    // planets: { id: { inc_deg, node_deg } } }, inc 90 = edge on. Each orbit is placed in a sky frame (x, y on the
+    // sky, z toward the observer) and mapped to this engine's frame, where the observer is along +y and an edge on
+    // orbit lies flat in x, y. Without orient every orbit is edge on and flat, exactly as before.
+    const placed = (el, mu, o) => {
+      if (!o) return elementsToState(el, mu);
+      const st = elementsToState(Object.assign({}, el, { i: o.inc_deg, node: o.node_deg || 0 }), mu);
+      // sky frame: x north, y east, z toward the observer (right-handed, so i < 90 runs counterclockwise from north
+      // through east, the astronomers' convention). Engine frame: +y toward the observer, and the 3D view's
+      // Earth camera shows +z up and +x to the left, so north goes to +z and east to +x, as on a real sky image
+      return { r: [st.r[1], st.r[2], st.r[0]], v: [st.v[1], st.v[2], st.v[0]] };
+    };
+    const orientOf = (id) => (orient && orient.planets ? orient.planets[id] : null);
     const gmA = GM_SUN * data.star.mass_solar, gmEarth = DE421_J2000.earth.gm;
     const bodies = [{ id: 'star', name: data.star.name, type: 'star', gm: gmA, r: [0, 0, 0], v: [0, 0, 0], color: data.star.color, radiusKm: (data.star.radius_solar || 1) * 695700 }];
     // A circumbinary system (data.binary, data.star2): the second star on its orbit around the first, from the
@@ -1672,7 +1702,7 @@
       const muB = gmA + gmB, Pb = bin.period_days, aB = Math.cbrt((muB * Pb * Pb) / (4 * Math.PI * Math.PI));
       const ph = exoplanetMeanAnomaly({ e: bin.e, peri_deg: bin.peri_deg, period_days: Pb, epoch: bin.epoch }, jd, fallbackJd);
       const el = { a: aB, e: bin.e, i: 0, node: 0, argPeri: bin.peri_deg, M: ph.M };
-      const st = elementsToState(el, muB), fA = gmB / muB;
+      const st = placed(el, muB, orient && orient.binary), fA = gmB / muB;
       bodies[0].r = st.r.map((x) => -fA * x); bodies[0].v = st.v.map((x) => -fA * x);
       bodies.push({ id: 'star-b', name: data.star2.name, type: 'star', gm: gmB, r: st.r.map((x) => (1 - fA) * x), v: st.v.map((x) => (1 - fA) * x),
         color: data.star2.color, radiusKm: (data.star2.radius_solar || 0.3) * 695700, elements: el, periodDays: Pb });
@@ -1692,9 +1722,25 @@
       if (bin) for (let it = 0; it < 20; it++) a = Math.cbrt((mu * (1 + quad(a)) * P * P) / (4 * Math.PI * Math.PI));
       const ph = exoplanetMeanAnomaly(p, jd, fallbackJd);
       phaseKnown[p.id] = ph.known;
-      const el = { a, e: circular ? 0 : p.e, i: 0, node: 0, argPeri: p.peri_deg, M: ph.M + t.dM };
-      const st = elementsToState(el, mu * (bin ? 1 + quad(a) : 1));
+      // (a retrograde planet, flat: run the other way round, i = 180, with its node turned 180 too, as in the coplanar
+      // retrograde solutions it comes from, where the planet's ascending node is the stars' descending node; without
+      // that its periastron and phase would be measured from the wrong side and the planet put on the wrong side of the star)
+      const el = { a, e: circular ? 0 : p.e, i: p.retrograde ? 180 : 0, node: p.retrograde ? 180 : 0, argPeri: p.peri_deg, M: ph.M + t.dM };
+      const st = placed(el, mu * (bin ? 1 + quad(a) : 1), orientOf(p.id));
       bodies.push({ id: p.id, name: p.name, type: 'planet', gm, r: st.r, v: st.v, elements: el, radiusKm: (p.radius_earth || 1) * 6371, periodDays: P });
+    }
+    // A stellar companion the planets don't orbit (data.companion: planets around star A, a second star on a wider
+    // orbit around them all, like nu Octantis). Its orbit is placed around star A; it goes after the planets, so
+    // everything that counts planets from the stars keeps working, and is marked as a star.
+    const comp = data.companion && !bin ? data.companion : null;
+    if (comp) {
+      const gmC = GM_SUN * comp.mass_solar, muC = gmStar + gmC;
+      const ph = exoplanetMeanAnomaly(comp, jd, fallbackJd);
+      const el = { a: comp.a_au, e: comp.e, i: 0, node: 0, argPeri: comp.peri_deg, M: ph.M };
+      const st = placed(el, muC, orient && orient.companion);
+      bodies.push({ id: comp.id || 'companion', name: comp.name, type: 'star', gm: gmC, r: st.r, v: st.v, elements: el,
+        color: comp.color, radiusKm: (comp.radius_solar || 0.01) * 695700, periodDays: comp.period_days, companion: true });
+      phaseKnown[comp.id || 'companion'] = ph.known;
     }
     for (const x of extra) {
       const gm = gmEarth * x.mass_earth, mu = gmStar + gm;
@@ -1705,8 +1751,9 @@
       phaseKnown[x.id] = false;
     }
     const sys = new System(bodies, jd).toBarycentric();
-    bodies.forEach((b, k) => { sys.meta[k].periodDays = b.periodDays; sys.meta[k].extra = !!b.extra; });
+    bodies.forEach((b, k) => { sys.meta[k].periodDays = b.periodDays; sys.meta[k].extra = !!b.extra; sys.meta[k].companion = !!b.companion; });
     sys.nStars = bin ? 2 : 1;
+    sys.companionIndex = comp ? bodies.findIndex((b) => b.companion) : -1;
     sys.centralMu = bin ? (k) => (k < 2 ? gmA + gmB : gmStar + sys.gm[k]) : (k) => sys.gm[0] + sys.gm[k];
     // (for drawing a circumbinary planet's orbit of the moment: the averaged pull of the pair at its distance, so the
     // ellipse doesn't breathe with every turn of the stars)
@@ -1846,7 +1893,8 @@
     const out = {}, prev = {};
     const rel = (k) => ({ x: sys.pos[3 * k] - sys.pos[0], y: sys.pos[3 * k + 1] - sys.pos[1], vx: sys.vel[3 * k] - sys.vel[0] });
     const k0 = sys.nStars || 1;   // (planets only: for a circumbinary planet, its transits across star A)
-    for (let k = k0; k < sys.n; k++) { out[sys.meta[k].id] = []; prev[k] = rel(k); }
+    const isPlanet = (k) => sys.meta[k].type !== 'star';   // (a stellar companion doesn't transit here)
+    for (let k = k0; k < sys.n; k++) { if (!isPlanet(k)) continue; out[sys.meta[k].id] = []; prev[k] = rel(k); }
     let tPrev = sys.t;
     while (sys.t < untilJd) {
       const target = Math.min(untilJd, tPrev + dt);
@@ -1854,6 +1902,7 @@
       if (sys.t < target - 1e-12) createIntegrator('dopri5', { rtol: 1e-12 }).advanceTo(sys, target);
       const h = sys.t - tPrev;
       for (let k = k0; k < sys.n; k++) {
+        if (!isPlanet(k)) continue;
         const a = prev[k], b = rel(k);
         if (a.x > 0 && b.x <= 0 && a.y > 0 && b.y > 0) {
           // Hermite cubic for x(s), s in [0, 1], with slopes vx * h; Newton from the linear guess
@@ -1871,6 +1920,49 @@
       tPrev = sys.t;
     }
     return out;
+  }
+
+  /**
+   * Every conjunction of every planet with every star between now and `untilJd` (either direction in
+   * time), with its impact parameter: how far, in that star's radii, the planet passes from the star's
+   * center as seen by the observer (along +y). A conjunction is a transit when the planet's disk touches
+   * the star's (b < 1 + Rp/R*). For 3D systems built with `orient`; in the flat default every planet
+   * would pass dead center. Returns { events: [{ id, star, t, b, transit }], radiusAU: [per star] }.
+   */
+  function transitGeometry(sys, untilJd, { stepFrac = 1 / 160, onProgress } = {}) {
+    const ns = sys.nStars || 1, KM = AU_KM;
+    let pMin = Infinity;
+    for (let k = 1; k < sys.n; k++) pMin = Math.min(pMin, sys.meta[k].periodDays || Infinity);
+    const integ = createIntegrator('dopri5', { rtol: 1e-10, hMax: pMin / 20 });
+    const dir = untilJd >= sys.t ? 1 : -1, dt = dir * pMin * stepFrac;
+    const radiusAU = []; for (let j = 0; j < ns; j++) radiusAU.push((sys.meta[j].radiusKm || 695700) / KM);
+    const rel = (k, j) => [0, 1, 2].map((c) => sys.pos[3 * k + c] - sys.pos[3 * j + c]);
+    const events = [], prev = {};
+    const planets = []; for (let k = ns; k < sys.n; k++) if (sys.meta[k].type !== 'star') planets.push(k);
+    for (const k of planets) for (let j = 0; j < ns; j++) prev[k + ':' + j] = rel(k, j);
+    const t0 = sys.t, span = untilJd - t0;
+    let tPrev = sys.t, count = 0;
+    while (dir * (untilJd - sys.t) > 1e-9) {
+      const target = dir > 0 ? Math.min(untilJd, tPrev + dt) : Math.max(untilJd, tPrev + dt);
+      integ.advanceTo(sys, target);
+      for (const k of planets) {
+        const rp = (sys.meta[k].radiusKm || 0) / KM;
+        for (let j = 0; j < ns; j++) {
+          const key = k + ':' + j, a = prev[key], b = rel(k, j);
+          if (a[1] > 0 && b[1] > 0 && (a[0] > 0) !== (b[0] > 0)) {
+            const f = a[0] / (a[0] - b[0]);                       // linear in the step: x = 0
+            const z = a[2] + f * (b[2] - a[2]);
+            const imp = Math.abs(z) / radiusAU[j];
+            events.push({ id: sys.meta[k].id, star: j, t: tPrev + f * (sys.t - tPrev), b: imp, transit: Math.abs(z) < radiusAU[j] + rp });
+          }
+          prev[key] = b;
+        }
+      }
+      tPrev = sys.t;
+      if (onProgress && ++count % 2000 === 0) onProgress(Math.min(1, (sys.t - t0) / span));
+    }
+    events.sort((x, y) => x.t - y.t);
+    return { events, radiusAU };
   }
 
   /** Least squares linear ephemeris t = t0 + n P through transit times; returns residuals in minutes. */
@@ -2043,7 +2135,7 @@
     stumpff, keplerStep, solveODE, CR3BP, lambert, ephemerisTable, porkchop, launchWindows, patchedConicTrajectory, flybyHyperbola, findSkyEvents, testParticleForce, integrateTestParticle, chebFitAdaptive, nearestRatio, laplaceRelation, meanLongitudes,
     swarmCore, swarmWorkerSource, createSwarmWorker, asteroidBeltConfig, KIRKWOOD,
     referenceMeanAnomaly, exoplanetMeanAnomaly, buildExoplanetSystem, calibrateExoplanetSystem, fitTransitTimes, rvSemiAmplitude, stellarRadialVelocity,
-    radialVelocityCurve, findTransits, linearEphemeris, stabilityTest,
+    radialVelocityCurve, findTransits, transitGeometry, linearEphemeris, stabilityTest,
     System, Diagnostics, createIntegrator, INTEGRATORS,
     buildSolarSystem, buildTrappist1, PRESETS, PLANET_ELEMENTS, TRAPPIST,
     keplerDrift, jdToCalendar, formatJd,
