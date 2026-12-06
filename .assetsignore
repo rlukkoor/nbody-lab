@@ -1,0 +1,12 @@
+# Not part of the website: kept in the repository, left out of what Cloudflare serves
+.git
+.github
+tests
+wrangler.toml
+.assetsignore
+.gitignore
+.wrangler
+node_modules
+eclipse-check.csv
+.DS_Store
+README.md

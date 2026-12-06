@@ -1,10 +1,10 @@
-# Cloudflare Pages: the N Body Lab (index.html, nbody.js and the JPL reference data, no build step).
-# Connect this repository in Cloudflare (Workers & Pages > Create > Pages > Connect to Git) and every push
-# deploys it. Pages reads this file on each deployment, so it overrides the dashboard's build settings.
-# The project name must match the Pages project's name in the dashboard.
+# Cloudflare Workers (static assets): the N Body Lab, served as it is, with no build step.
+# Connected to this GitHub repository, every push runs `npx wrangler deploy`, which reads this file.
+# The name must match the Worker's name in the Cloudflare dashboard.
 name = "nbody-lab"
-
-# The site is the repository's top folder as it is: nothing to build.
-pages_build_output_dir = "."
-
 compatibility_date = "2026-12-01"
+
+# The site is the repository's top folder: index.html, nbody.js, reference-de421.js and _headers.
+# Files listed in .assetsignore (the tests, the GitHub workflow, this file) are left out.
+[assets]
+directory = "."
