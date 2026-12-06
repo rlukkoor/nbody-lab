@@ -2,7 +2,7 @@
 
 [![Eclipse check](https://github.com/rlukkoor/nbody-lab/actions/workflows/eclipse-check.yml/badge.svg)](https://github.com/rlukkoor/nbody-lab/actions/workflows/eclipse-check.yml)
 
-**Live:** <a href="https://nbody-lab.lunar-lab.workers.dev/" target="_blank" rel="noopener">nbody-lab.lunar-lab.workers.dev</a>
+**Live:**[nbody-lab.lunar-lab.workers.dev](https://nbody-lab.lunar-lab.workers.dev/)
 
 An N body ephemeris engine written from scratch in plain JavaScript, and an interactive lab that shows what it can do and proves it is right. The engine integrates the Solar System from JPL's own starting positions and is checked against JPL's ephemeris and against NASA's catalog of five thousand years of eclipses. It runs in the browser or in Node, with no dependencies and no build step.
 
@@ -77,16 +77,16 @@ and open http://localhost:8000. Pushes to `main` deploy to Cloudflare automatica
 
 Four sites, all built on this engine and linked to each other.
 
-**[Solar System Atlas](https://solarsystem-atlas.pages.dev/){:target="_blank"}**
+**[Solar System Atlas](https://solarsystem-atlas.pages.dev/)**
 The Sun, the 8 planets, 5 dwarf planets, 182 moons, comets, centaurs, asteroids and Trojans, with the engine computing their positions from 1600 to 2400. Moon system close ups from Mercury to Pluto follow real spacecraft from JPL Horizons, and show the moons' shadows crossing Jupiter, Phobos's shadow on Mars and Pluto and Charon's mutual events. There are also views for sky events, launch windows, resonances, co-orbitals, tidal migration, seasons and "what if" scenarios, an eclipse view that explains why eclipses happen, and live data from NASA's Deep Space Network.
 
-**[Exoplanet Atlas](https://exoplanet-map.pages.dev/){:target="_blank"}**
+**[Exoplanet Atlas](https://exoplanet-map.pages.dev/)**
 209 star systems and 342 planets, from TRAPPIST-1's resonant chain to circumbinary planets, pulsar planets and nested multiple stars like Castor, Algol, Mizar and Alcor, and Polaris. Each system has its orbits and habitable zone, plus lab pages run by the engine in the background: transit light curves, radial velocity, transit timing variations, long term stability, resonances and planetary lineups. 123 systems with measured orbital tilts open in 3D. Parameters come from published papers and the NASA Exoplanet Archive.
 
-**[N Body Lab](https://nbody-lab.lunar-lab.workers.dev/){:target="_blank"}**
+**[N Body Lab](https://nbody-lab.lunar-lab.workers.dev/)**
 This repository: the engine's showroom and test bench, described above.
 
-**[Eclipse Explorer](https://eclipse-explorer-d9w.pages.dev/){:target="_blank"}**
+**[Eclipse Explorer](https://eclipse-explorer-d9w.pages.dev/)**
 Every solar and lunar eclipse from 2000 BC to AD 3000, nearly 24,000 of them, from NASA's Five Millennium Canon. A 3D globe turns under the Moon's shadow with day and night, drawing the path of totality and the partial zone from the canon's Besselian elements, with local times and coverage for any place on Earth. It also has famous eclipses by name, Saros, Exeligmos and Inex families, the Saros and Inex panorama, eclipse seasons and tetrads, and countdowns to the next eclipses visible from your location.
 
 ## Data and credits
