@@ -19,7 +19,7 @@ Two independent checks, both run from JPL's DE421 state at J2000:
 | Eclipses, 1900 to 2100 | times within about 4 minutes |
 | Eclipses, 1600 to 2400 (3,883 of them) | median 3 minutes |
 
-The eclipse comparison finds the instant the engine's Moon throws its shadow closest to Earth's center (or, for a lunar eclipse, passes closest to Earth's shadow) and compares it with the canon's time of greatest eclipse. It is also how two missing forces were found. Without Earth's equatorial bulge (J2) acting on the Moon, eclipse times drifted about 20 seconds a year; without the tides that slowly push the Moon outward, the two ends of the 800 year range disagreed in the same direction. Version 0.9 models both, which took the Moon's error against JPL over a century from 2,125 km to 79 km.
+The eclipse comparison finds the instant the engine's Moon throws its shadow closest to Earth's center (or, for a lunar eclipse, passes closest to Earth's shadow) and compares it with the canon's time of greatest eclipse. It is also how two missing forces were found. Without Earth's equatorial bulge (J2) acting on the Moon, eclipse times drifted about 20 seconds a year; without the tides that slowly push the Moon outward, the two ends of the 800 year range disagreed in the same direction. The engine now models both, which took the Moon's error against JPL over a century from 2,125 km to 79 km.
 
 ## The lab
 
@@ -38,7 +38,7 @@ The eclipse comparison finds the instant the engine's Moon throws its shadow clo
 - **Integrators:** classic Runge Kutta (rk4), leapfrog, Yoshida 4th order (symplectic), and adaptive Dormand Prince 5(4) (dopri5)
 - **Physics:** direct summation gravity between every pair of bodies, the Sun's post Newtonian (relativity) correction, Earth's J2 acting on the Moon, and the Moon's tidal slowing
 - **Systems:** the Solar System from JPL DE421 (Earth and Moon as separate bodies) or from JPL's mean elements, TRAPPIST-1, and exoplanet systems from measured elements, including circumbinary planets and orbits tilted on the sky
-- **Tools:** Kepler and universal variable propagation, Lambert's problem, patched conic trajectories and flybys, the restricted three body problem, sky events (oppositions, conjunctions, transits of Mercury and Venus, elongations), resonance and Laplace relation analysis, transit timing, radial velocity curves, stability tests, and Chebyshev fitting for compact ephemerides
+- **Tools:** Kepler and universal variable propagation, Lambert's problem, patched conic trajectories and flybys, the restricted three body problem, sky events (oppositions, conjunctions, transits of Mercury and Venus, elongations), resonance and Laplace relation analysis, massless test particles among the planets (how the Solar System Atlas moves its comets and asteroids), transit timing, radial velocity curves, stability tests, and Chebyshev fitting for compact ephemerides
 
 ```js
 // Node (or drop <script src="nbody.js"></script> into a page and use window.NBody)
@@ -77,14 +77,14 @@ and open http://localhost:8000. Pushes to `main` deploy to Cloudflare automatica
 
 Four sites, all built on this engine and linked to each other.
 
+**[N Body Lab](https://nbody-lab.lunar-lab.workers.dev/)**
+This repository: the engine's showroom and test bench, described above. The engine file here is the master copy the other sites use.
+
 **[Solar System Atlas](https://solarsystem-atlas.pages.dev/)**
-The Sun, the 8 planets, 5 dwarf planets, 182 moons, comets, centaurs, asteroids and Trojans, with the engine computing their positions from 1600 to 2400. Moon system close ups from Mercury to Pluto follow real spacecraft from JPL Horizons, and show the moons' shadows crossing Jupiter, Phobos's shadow on Mars and Pluto and Charon's mutual events. There are also views for sky events, launch windows, resonances, co-orbitals, tidal migration, seasons and "what if" scenarios, an eclipse view that explains why eclipses happen, and live data from NASA's Deep Space Network.
+The Sun, the 8 planets and their 456 moons, 5 dwarf planets, comets, centaurs, asteroids and Trojans, with the engine computing their positions from 1600 to 2400. Moon system close ups from Mercury to Pluto follow real spacecraft from JPL Horizons, and show the moons' shadows crossing Jupiter, Phobos's shadow on Mars and Pluto and Charon's mutual events. There are also views for sky events, launch windows, resonances, co-orbitals, tidal migration, seasons and "what if" scenarios, an eclipse view that explains why eclipses happen (playing each month and slowing down as the Moon crosses the shadow), and live data from NASA's Deep Space Network.
 
 **[Exoplanet Atlas](https://exoplanet-map.pages.dev/)**
 209 star systems and 342 planets, from TRAPPIST-1's resonant chain to circumbinary planets, pulsar planets and nested multiple stars like Castor, Algol, Mizar and Alcor, and Polaris. Each system has its orbits and habitable zone, plus lab pages run by the engine in the background: transit light curves, radial velocity, transit timing variations, long term stability, resonances and planetary lineups. 123 systems with measured orbital tilts open in 3D. Parameters come from published papers and the NASA Exoplanet Archive.
-
-**[N Body Lab](https://nbody-lab.lunar-lab.workers.dev/)**
-This repository: the engine's showroom and test bench, described above.
 
 **[Eclipse Explorer](https://eclipse-explorer-d9w.pages.dev/)**
 Every solar and lunar eclipse from 2000 BC to AD 3000, nearly 24,000 of them, from NASA's Five Millennium Canon. A 3D globe turns under the Moon's shadow with day and night, drawing the path of totality and the partial zone from the canon's Besselian elements, with local times and coverage for any place on Earth. It also has famous eclipses by name, Saros, Exeligmos and Inex families, the Saros and Inex panorama, eclipse seasons and tetrads, and countdowns to the next eclipses visible from your location.
