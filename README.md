@@ -1,0 +1,96 @@
+# N Body Lab
+
+[![Eclipse check](https://github.com/rlukkoor/nbody-lab/actions/workflows/eclipse-check.yml/badge.svg)](https://github.com/rlukkoor/nbody-lab/actions/workflows/eclipse-check.yml)
+
+**Live:** [nbody-lab.lunar-lab.workers.dev](https://nbody-lab.lunar-lab.workers.dev/)
+
+An N body ephemeris engine written from scratch in plain JavaScript, and an interactive lab that shows what it can do and proves it is right. The engine integrates the Solar System from JPL's own starting positions and is checked against JPL's ephemeris and against NASA's catalog of five thousand years of eclipses. It runs in the browser or in Node, with no dependencies and no build step.
+
+The same engine drives a family of visual atlases, listed at the bottom.
+
+## How accurate it is
+
+Two independent checks, both run from JPL's DE421 state at J2000:
+
+| Check | Result |
+|---|---|
+| Moon against JPL DE421, 2000 to 2100 | within 79 km (Earth within 11 km) |
+| Eclipses against NASA's Five Millennium Canon, 1980 to 2030 | times within 2 minutes, gamma within 0.0003 Earth radii |
+| Eclipses, 1900 to 2100 | times within about 4 minutes |
+| Eclipses, 1600 to 2400 (3,883 of them) | median 3 minutes |
+
+The eclipse comparison finds the instant the engine's Moon throws its shadow closest to Earth's center (or, for a lunar eclipse, passes closest to Earth's shadow) and compares it with the canon's time of greatest eclipse. It is also how two missing forces were found. Without Earth's equatorial bulge (J2) acting on the Moon, eclipse times drifted about 20 seconds a year; without the tides that slowly push the Moon outward, the two ends of the 800 year range disagreed in the same direction. Version 0.9 models both, which took the Moon's error against JPL over a century from 2,125 km to 79 km.
+
+## The lab
+
+| Tab | What it shows |
+|---|---|
+| **Simulator** | The Solar System or TRAPPIST-1, with a choice of integrator and step. A duel runs integrators side by side, and a conservation panel tracks energy and angular momentum, so you can watch a non symplectic method leak energy while a symplectic one holds steady. |
+| **JPL check** | Integrates from J2000 and compares every planet, Pluto and the Moon with JPL DE421 every 30 days, out to 2100 and back to 1900. Mercury's perihelion precession is measured too, with and without general relativity (the 43 arcseconds per century that confirmed Einstein). |
+| **Lagrange points** | The circular restricted three body problem for Sun and Jupiter, Sun and Earth, Earth and Moon, and Saturn and Titan: the five Lagrange points, and tadpole and horseshoe orbits traced in the turning frame, with the Jacobi constant tracked as a check. |
+| **Asteroid belt** | A swarm of test particles under Jupiter's pull, run in background workers, opening the Kirkwood gaps at Jupiter's resonances. |
+| **Launch windows** | Porkchop plots from Lambert's problem: the cheapest days to fly from Earth to each planet. |
+
+## The engine
+
+`nbody.js` is one file. In the browser it defines `window.NBody`; in Node it is a module.
+
+- **Integrators:** classic Runge Kutta (rk4), leapfrog, Yoshida 4th order (symplectic), and adaptive Dormand Prince 5(4) (dopri5)
+- **Physics:** direct summation gravity between every pair of bodies, the Sun's post Newtonian (relativity) correction, Earth's J2 acting on the Moon, and the Moon's tidal slowing
+- **Systems:** the Solar System from JPL DE421 (Earth and Moon as separate bodies) or from JPL's mean elements, TRAPPIST-1, and exoplanet systems from measured elements, including circumbinary planets and orbits tilted on the sky
+- **Tools:** Kepler and universal variable propagation, Lambert's problem, patched conic trajectories and flybys, the restricted three body problem, sky events (oppositions, conjunctions, transits of Mercury and Venus, elongations), resonance and Laplace relation analysis, transit timing, radial velocity curves, stability tests, and Chebyshev fitting for compact ephemerides
+
+```js
+// Node (or drop <script src="nbody.js"></script> into a page and use window.NBody)
+const NBody = require('./nbody.js');
+
+const sys = NBody.buildSolarSystem();                      // JPL DE421 at J2000, relativity, J2 and tides on
+const integ = NBody.createIntegrator('dopri5', { rtol: 1e-12 });
+integ.advanceTo(sys, NBody.J2000 + 3652.5);                // ten years on
+
+const mars = sys.index('mars');
+const helio = [0, 1, 2].map((c) => sys.pos[3 * mars + c] - sys.pos[c]);   // AU, ecliptic J2000, from the Sun
+console.log(NBody.formatJd(sys.t), helio);                 // 1 Jan 2010 [ -0.72967, 1.45429, 0.04839 ]
+```
+
+Units are AU, days and GM in AU³/day², in the ecliptic J2000 frame with the origin at the Solar System's barycenter.
+
+## Running the test
+
+```
+node --test tests/eclipses.test.js
+```
+
+About 30 seconds. It checks the engine against all 3,883 eclipses in NASA's canon from 1600 to 2400 and fails if the timing or geometry gets worse in any of three windows, if the Moon starts drifting around J2000 (a sign J2 broke), or if the two ends stop balancing (a sign the tides broke). GitHub runs it on every push; the badge at the top shows the result. Add `--csv eclipse-check.csv` to save every eclipse's differences.
+
+## Running the lab locally
+
+The lab is static files. Serve the folder (workers need http, not `file://`):
+
+```
+python3 -m http.server 8000
+```
+
+and open http://localhost:8000. Pushes to `main` deploy to Cloudflare automatically (see `wrangler.toml`).
+
+## The atlas family
+
+Four sites, all built on this engine and linked to each other.
+
+**[Solar System Atlas](https://solarsystem-atlas.pages.dev/)**
+The Sun, the 8 planets, 5 dwarf planets, 182 moons, comets, centaurs, asteroids and Trojans, with the engine computing their positions from 1600 to 2400. Moon system close ups from Mercury to Pluto follow real spacecraft from JPL Horizons, and show the moons' shadows crossing Jupiter, Phobos's shadow on Mars and Pluto and Charon's mutual events. There are also views for sky events, launch windows, resonances, co-orbitals, tidal migration, seasons and "what if" scenarios, an eclipse view that explains why eclipses happen, and live data from NASA's Deep Space Network.
+
+**[Exoplanet Atlas](https://exoplanet-map.pages.dev/)**
+209 star systems and 342 planets, from TRAPPIST-1's resonant chain to circumbinary planets, pulsar planets and nested multiple stars like Castor, Algol, Mizar and Alcor, and Polaris. Each system has its orbits and habitable zone, plus lab pages run by the engine in the background: transit light curves, radial velocity, transit timing variations, long term stability, resonances and planetary lineups. 123 systems with measured orbital tilts open in 3D. Parameters come from published papers and the NASA Exoplanet Archive.
+
+**[N Body Lab](https://nbody-lab.lunar-lab.workers.dev/)**
+This repository: the engine's showroom and test bench, described above.
+
+**[Eclipse Explorer](https://eclipse-explorer-d9w.pages.dev/)**
+Every solar and lunar eclipse from 2000 BC to AD 3000, nearly 24,000 of them, from NASA's Five Millennium Canon. A 3D globe turns under the Moon's shadow with day and night, drawing the path of totality and the partial zone from the canon's Besselian elements, with local times and coverage for any place on Earth. It also has famous eclipses by name, Saros, Exeligmos and Inex families, the Saros and Inex panorama, eclipse seasons and tetrads, and countdowns to the next eclipses visible from your location.
+
+## Data and credits
+
+- Positions: JPL DE421 (initial state at J2000 and the reference ephemeris, 1900 to 2100)
+- Eclipses: Fred Espenak and Jean Meeus, *Five Millennium Canon of Solar Eclipses* and *Five Millennium Catalog of Lunar Eclipses*. Eclipse Predictions by Fred Espenak, NASA's GSFC
+- Planet mean elements: E. M. Standish, JPL
