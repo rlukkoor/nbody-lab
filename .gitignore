@@ -5,3 +5,4 @@ eclipse-check.csv
 # Wrangler's local files
 .wrangler/
 node_modules/
+*.swp
