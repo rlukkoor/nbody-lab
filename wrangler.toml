@@ -1,0 +1,10 @@
+# Cloudflare Pages: the N Body Lab (index.html, nbody.js and the JPL reference data, no build step).
+# Connect this repository in Cloudflare (Workers & Pages > Create > Pages > Connect to Git) and every push
+# deploys it. Pages reads this file on each deployment, so it overrides the dashboard's build settings.
+# The project name must match the Pages project's name in the dashboard.
+name = "nbody-lab"
+
+# The site is the repository's top folder as it is: nothing to build.
+pages_build_output_dir = "."
+
+compatibility_date = "2026-12-01"

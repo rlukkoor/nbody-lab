@@ -1,0 +1,7 @@
+# macOS
+.DS_Store
+# the eclipse test's optional spreadsheet (node tests/eclipses.test.js --csv eclipse-check.csv)
+eclipse-check.csv
+# Wrangler's local files
+.wrangler/
+node_modules/
