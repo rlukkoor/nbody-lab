@@ -1,0 +1,26 @@
+# Runs the N Body Ephemeris Engine against NASA's Five Millennium Canon of eclipses on every push and
+# pull request. A change that makes the Moon (or the Sun, or the integrator) less accurate fails the build.
+# This file assumes nbody.js is at the top of the repository. If the repository holds nbody-lab as a
+# subfolder instead, move this .github folder to the repository's top and uncomment the two lines below.
+name: Eclipse check
+on:
+  push:
+  pull_request:
+jobs:
+  eclipses:
+    runs-on: ubuntu-latest
+    # defaults:
+    #   run: { working-directory: nbody-lab }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Engine against the eclipse canon, 1600 to 2400
+        run: node tests/eclipses.test.js --csv eclipse-check.csv
+      - name: Keep every eclipse's differences
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eclipse-check
+          path: "**/eclipse-check.csv"

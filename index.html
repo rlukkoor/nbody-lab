@@ -1,0 +1,1444 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>N Body Lab</title>
+<meta name="description" content="N Body Ephemeris Engine lab: integrate the Solar System and TRAPPIST-1, compare integrators, and watch where Kepler orbits go wrong.">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0c0d11;
+    --surface-1: #14161b;
+    --surface-2: #1b1e25;
+    --border: #2a2e37;
+    --text-primary: #ecebe7;
+    --text-secondary: #b4b3ac;
+    --text-muted: #7f7e78;
+    --accent: #3987e5;
+    --grid: #262a33;
+    --series-1: #3987e5;
+    --series-2: #d95926;
+    --series-3: #199e70;
+    --series-4: #c98500;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; background: var(--bg); color: var(--text-primary); font: 14px/1.45 var(--sans); }
+  button, select, input { font: inherit; color: inherit; }
+  header {
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+    padding: 12px 16px; border-bottom: 1px solid var(--border); background: var(--surface-1);
+  }
+  header h1 { font-size: 16px; margin: 0; font-weight: 650; letter-spacing: 0.01em; }
+  header .ver { color: var(--text-muted); font-family: var(--mono); font-size: 12px; }
+  header .spacer { flex: 1; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .seg button { background: transparent; border: 0; padding: 6px 12px; cursor: pointer; color: var(--text-secondary); }
+  .seg button + button { border-left: 1px solid var(--border); }
+  .seg button.on { background: var(--surface-2); color: var(--text-primary); }
+
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 360px; min-height: calc(100vh - 100px); align-content: start; }
+  main.full { grid-template-columns: minmax(0, 1fr); }
+  nav.tabs { display: flex; gap: 2px; padding: 0 12px; border-bottom: 1px solid var(--border); background: var(--surface-1); overflow-x: auto; }
+  nav.tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 10px 12px; color: var(--text-secondary); cursor: pointer; white-space: nowrap; }
+  nav.tabs button.on { color: var(--text-primary); border-bottom-color: var(--accent); }
+  #viewWrap { height: calc(100vh - 101px); }
+  .pagecanvas { position: relative; }
+  .pagecanvas canvas { width: 100%; height: 520px; display: block; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; touch-action: none; }
+  .twocol { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 16px; }
+  .chartTitle { font-size: 12px; color: var(--text-secondary); margin: 0 0 6px; }
+  .bandLegend { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 8px; font-size: 11px; font-family: var(--mono); color: var(--text-secondary); align-items: center; }
+  .bandLegend i { display: inline-block; width: 26px; height: 10px; }
+  #viewWrap { position: relative; min-height: 420px; border-right: 1px solid var(--border); }
+  .wide { scroll-margin-top: 8px; }
+  #orbit { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+  #orbit.drag { cursor: grabbing; }
+  .overlay { position: absolute; left: 12px; top: 12px; font-family: var(--mono); font-size: 13px; pointer-events: none; }
+  .overlay .date { font-size: 20px; font-weight: 600; color: var(--text-primary); }
+  .overlay .sub { color: var(--text-secondary); }
+  .viewbar { position: absolute; right: 12px; top: 12px; display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  .viewbar .seg { background: rgba(20,22,27,0.85); }
+  .hint { position: absolute; left: 12px; bottom: 10px; color: var(--text-muted); font-size: 12px; pointer-events: none; }
+
+  aside { background: var(--surface-1); padding: 14px 16px 24px; overflow-y: auto; }
+  section + section { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border); }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin: 0 0 10px; font-weight: 600; }
+  .row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .row label { flex: 0 0 92px; color: var(--text-secondary); }
+  .row select, .row input[type=number] {
+    flex: 1; min-width: 0; background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 8px;
+  }
+  .btns { display: flex; gap: 6px; flex-wrap: wrap; }
+  .btn {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 12px; cursor: pointer; color: var(--text-primary);
+  }
+  .btn:hover { border-color: #3c4250; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .btn:disabled { opacity: 0.5; cursor: default; }
+  .note { color: var(--text-muted); font-size: 12px; margin: 6px 0 0; }
+  dl.stats { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin: 0; }
+  dl.stats dt { color: var(--text-secondary); }
+  dl.stats dd { margin: 0; text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+  .chart { position: relative; }
+  .chart canvas { width: 100%; height: 170px; display: block; background: var(--surface-1); }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--text-secondary); margin-top: 6px; }
+  .legend span::before { content: ""; display: inline-block; width: 12px; height: 2px; vertical-align: middle; margin-right: 6px; background: var(--c); border-radius: 1px; }
+  .tip {
+    position: absolute; pointer-events: none; background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 8px; font-size: 12px; font-family: var(--mono); white-space: nowrap; display: none; z-index: 5;
+  }
+  .tip .k { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; }
+
+  #duel { grid-column: 1 / -1; border-top: 1px solid var(--border); padding: 18px 16px 28px; background: var(--bg); }
+  #duel .head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  #duel h2 { font-size: 15px; text-transform: none; letter-spacing: 0; color: var(--text-primary); }
+  #duel p.lede { color: var(--text-secondary); margin: 0 0 14px; max-width: 820px; }
+  .duelgrid { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 20px; align-items: start; }
+  #duelChart { height: 260px; }
+  .progress { height: 4px; background: var(--surface-2); border-radius: 2px; overflow: hidden; margin-top: 10px; }
+  .progress > div { height: 100%; width: 0; background: var(--accent); transition: width 0.15s; }
+  table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 13px; }
+  th, td { padding: 6px 8px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  th { color: var(--text-muted); font-weight: 600; font-size: 12px; }
+  th:first-child, td:first-child { text-align: left; }
+  td { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  td:first-child { font-family: var(--sans); }
+  td .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 8px; vertical-align: -1px; }
+  .tablewrap { overflow-x: auto; }
+
+  .wide { grid-column: 1 / -1; border-top: 1px solid var(--border); padding: 18px 16px 28px; background: var(--bg); }
+  .wide .head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .wide h2 { font-size: 15px; text-transform: none; letter-spacing: 0; color: var(--text-primary); }
+  .wide p.lede { color: var(--text-secondary); margin: 0 0 14px; max-width: 820px; }
+  .wide .chart canvas { height: 260px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+  .chip { background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; padding: 3px 10px; font-size: 12px; cursor: pointer; color: var(--text-secondary); }
+  .chip.on { color: var(--text-primary); border-color: var(--c); box-shadow: inset 0 0 0 1px var(--c); }
+  .chip:disabled { opacity: 0.4; cursor: default; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+  .tile .lab { color: var(--text-muted); font-size: 12px; }
+  .tile .val { font-family: var(--mono); font-size: 22px; font-weight: 600; margin-top: 2px; }
+  .tile .sub { color: var(--text-secondary); font-size: 12px; }
+
+  @media (max-width: 900px) {
+    main { grid-template-columns: 1fr; }
+    .twocol { grid-template-columns: 1fr; }
+    .pagecanvas canvas { height: 380px; }
+    .viewbar { top: auto; bottom: 30px; left: 8px; right: 8px; justify-content: flex-start; gap: 6px; }
+    .viewbar .seg button { padding: 5px 9px; font-size: 13px; }
+    #viewWrap { height: 62vh; border-right: 0; border-bottom: 1px solid var(--border); }
+    .duelgrid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>N Body Lab</h1>
+  <span class="ver" id="ver"></span>
+  <span class="spacer"></span>
+  <div class="seg" id="presetSeg" role="tablist" aria-label="System"></div>
+</header>
+<nav class="tabs" id="tabs" role="tablist">
+  <button data-page="sim" class="on">Simulator</button>
+  <button data-page="jpl">JPL check</button>
+  <button data-page="lagr">Lagrange points</button>
+  <button data-page="belt">Asteroid belt</button>
+  <button data-page="launch">Launch windows</button>
+</nav>
+
+<main>
+  <div id="viewWrap" data-page="sim">
+    <canvas id="orbit" aria-label="Orbit view, top down on the ecliptic"></canvas>
+    <div class="overlay">
+      <div class="date" id="date">1 Jan 2000</div>
+      <div class="sub" id="elapsed">+0.00 yr</div>
+    </div>
+    <div class="viewbar">
+      <div class="seg" id="centerSeg" aria-label="Frame center">
+        <button data-v="bary" class="on" title="Barycenter of the whole system">Barycenter</button>
+        <button data-v="star" title="Follow the star">Star</button>
+      </div>
+      <div class="seg" id="scaleSeg" aria-label="Distance scale">
+        <button data-v="linear" class="on">Linear</button>
+        <button data-v="sqrt" title="Square root radial scale, shows inner and outer orbits together">Compressed</button>
+      </div>
+      <div class="seg" id="zoomSeg" aria-label="Zoom">
+        <button data-v="inner">Inner</button>
+        <button data-v="outer">Outer</button>
+        <button data-v="wobble" title="Zoom to the star to see it orbit the barycenter">Wobble</button>
+      </div>
+    </div>
+    <div class="hint">Drag to pan, scroll or pinch to zoom, click a body to inspect it</div>
+  </div>
+
+  <aside data-page="sim">
+    <section>
+      <h2>Integrator</h2>
+      <div class="row"><label for="integSel">Method</label><select id="integSel"></select></div>
+      <div class="row" id="dtRow"><label for="dtIn">Step (days)</label><input id="dtIn" type="number" min="0.0001" step="any"></div>
+      <div class="row" id="tolRow" hidden><label for="tolSel">Tolerance</label>
+        <select id="tolSel"><option value="1e-8">1e-8 (fast)</option><option value="1e-9">1e-9</option><option value="1e-10" selected>1e-10</option><option value="1e-11">1e-11 (slow)</option></select></div>
+      <div class="row"><label for="speedSel">Speed</label><select id="speedSel"></select></div>
+      <div id="solarOpts">
+        <div class="row"><label for="srcSel">Start</label><select id="srcSel"><option value="de421" selected>JPL DE421 state vectors</option><option value="mean">Mean elements (Step 1)</option></select></div>
+        <div class="row"><label for="grSel">Relativity</label><select id="grSel"><option value="1" selected>On</option><option value="0">Off</option></select></div>
+        <div class="row"><label for="scenSel">What if</label><select id="scenSel"></select></div>
+        <p class="note" id="scenNote" hidden></p>
+      </div>
+      <div class="btns">
+        <button class="btn primary" id="playBtn">Play</button>
+        <button class="btn" id="stepBtn" title="Advance one frame worth of time">Step</button>
+        <button class="btn" id="revBtn" title="Run time backward">Reverse</button>
+        <button class="btn" id="resetBtn">Reset</button>
+      </div>
+      <p class="note" id="integNote"></p>
+    </section>
+
+    <section>
+      <h2>Conservation</h2>
+      <dl class="stats">
+        <dt>Steps</dt><dd id="sSteps">0</dd>
+        <dt>Force evaluations</dt><dd id="sEvals">0</dd>
+        <dt>Current step</dt><dd id="sStep">0</dd>
+        <dt>Energy error |ΔE/E|</dt><dd id="sE">0</dd>
+        <dt>Ang. momentum error</dt><dd id="sL">0</dd>
+      </dl>
+      <div class="chart" style="margin-top:10px">
+        <canvas id="diagChart"></canvas>
+        <div class="tip" id="diagTip"></div>
+      </div>
+      <div class="legend"><span style="--c:var(--series-1)">Energy</span><span style="--c:var(--series-2)">Angular momentum</span></div>
+      <p class="note">Relative error on a log scale. Symplectic methods wobble around a fixed level; the others climb.</p>
+    </section>
+
+    <section>
+      <h2>Body</h2>
+      <div class="row"><label for="bodySel">Selected</label><select id="bodySel"></select></div>
+      <dl class="stats">
+        <dt>Distance from star</dt><dd id="bDist">0</dd>
+        <dt>Speed</dt><dd id="bSpeed">0</dd>
+        <dt>Kepler ellipse error</dt><dd id="bDrift">0</dd>
+        <dt>Error distance</dt><dd id="bDriftKm">0</dd>
+      </dl>
+      <p class="note">How far a fixed Kepler ellipse is from the N body position. For planets the ellipse uses JPL's mean elements, which is how a Kepler based atlas draws orbits. For the Moon it is fitted about Earth at the start. The N body side is validated against JPL below.</p>
+    </section>
+  </aside>
+
+  <section id="duel" data-page="sim">
+    <div class="head"><h2>Integrator duel</h2></div>
+    <p class="lede">Run all four methods from the same starting state and compare them. Energy error shows conservation, round trip error shows time reversibility, and the final longitude shows how far each one's planets have drifted in phase.</p>
+    <div class="duelgrid">
+      <div>
+        <div class="row"><label for="duelDur">Duration</label><select id="duelDur"></select></div>
+        <div class="row"><label for="duelDt">Step (days)</label><input id="duelDt" type="number" min="0.0001" step="any"></div>
+        <div class="row"><label for="duelTol">DOPRI tol.</label>
+          <select id="duelTol"><option value="1e-8">1e-8</option><option value="1e-9">1e-9</option><option value="1e-10" selected>1e-10</option></select></div>
+        <div class="row"><label for="duelRt">Round trip</label><select id="duelRt"><option value="1" selected>Run forward then back</option><option value="0">Forward only</option></select></div>
+        <div class="btns"><button class="btn primary" id="duelRun">Run duel</button><button class="btn" id="duelStop" disabled>Stop</button></div>
+        <div class="progress"><div id="duelProg"></div></div>
+        <p class="note" id="duelStatus">Fixed step methods share the step. The adaptive method picks its own.</p>
+      </div>
+      <div>
+        <div class="chart">
+          <canvas id="duelChart"></canvas>
+          <div class="tip" id="duelTip"></div>
+        </div>
+        <div class="legend" id="duelLegend"></div>
+        <div class="tablewrap"><table id="duelTable"></table></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wide" id="valid" data-page="jpl">
+    <div class="head"><h2>Validation against JPL</h2></div>
+    <p class="lede">Integrate the Solar System from JPL's J2000 state and compare every 30 days against the JPL DE421 ephemeris, out to 2100 and back to 1900. The residual is the straight line distance between where this engine and JPL put each body. Always runs on the Solar System.</p>
+    <div class="duelgrid">
+      <div>
+        <div class="row"><label for="vMethod">Method</label><select id="vMethod"></select></div>
+        <div class="row" id="vDtRow"><label for="vDt">Step (days)</label><select id="vDt"><option>0.01</option><option>0.02</option><option>0.05</option><option selected>0.1</option><option>0.25</option><option>0.5</option></select></div>
+        <div class="row" id="vTolRow"><label for="vTol">Tolerance</label><select id="vTol"><option value="1e-10">1e-10</option><option value="1e-11">1e-11</option><option value="1e-12" selected>1e-12</option></select></div>
+        <div class="row"><label for="vSpan">Span</label><select id="vSpan"><option value="fwd" selected>2000 to 2100</option><option value="back">2000 back to 1900</option><option value="both">1900 to 2100</option></select></div>
+        <div class="row"><label for="vGr">Relativity</label><select id="vGr"><option value="1" selected>On</option><option value="0">Off</option></select></div>
+        <div class="btns"><button class="btn primary" id="vRun">Run validation</button><button class="btn" id="vStop" disabled>Stop</button></div>
+        <div class="progress"><div id="vProg"></div></div>
+        <p class="note" id="vStatus">Reference data loads on first run (about 420 KB).</p>
+      </div>
+      <div>
+        <div class="chips" id="vChips" aria-label="Bodies on the chart (up to four)"></div>
+        <div class="chart">
+          <canvas id="vChart"></canvas>
+          <div class="tip" id="vTip"></div>
+        </div>
+        <div class="legend" id="vLegend"></div>
+        <div class="tablewrap"><table id="vTable"></table></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wide" id="peri" data-page="jpl">
+    <div class="head"><h2>Mercury's perihelion</h2></div>
+    <p class="lede">Mercury's closest point to the Sun creeps around its orbit. Newtonian gravity from the other planets explains most of it. The leftover 43 arcseconds per century went unexplained for 60 years until general relativity. This measures both pieces by fitting a line to Mercury's longitude of perihelion over a century, with relativity off and on.</p>
+    <div class="duelgrid">
+      <div>
+        <div class="btns"><button class="btn primary" id="pRun">Measure</button></div>
+        <p class="note" id="pStatus">Four century long runs at a 0.05 day step. Takes a few seconds.</p>
+      </div>
+      <div>
+        <div class="tiles" id="pTiles"></div>
+        <div class="chart">
+          <canvas id="pChart"></canvas>
+          <div class="tip" id="pTip"></div>
+        </div>
+        <div class="legend"><span style="--c:var(--series-1)">Newtonian only</span><span style="--c:var(--series-2)">With relativity</span></div>
+        <p class="note">Change in Mercury's longitude of perihelion since 2000, full Solar System. The wiggles are the planets' periodic tugs; the gap that opens between the lines is relativity.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="wide" id="lagr" data-page="lagr" hidden>
+    <div class="head"><h2>Lagrange points</h2></div>
+    <p class="lede">Two bodies orbiting each other, seen from a frame that turns with them so they stand still. Five spots, L1 to L5, are where a third tiny body can sit balanced between gravity and the frame's rotation. The shaded region is off limits to the particle you launch: its Jacobi constant, the one quantity this problem conserves, does not allow it there.</p>
+    <div class="duelgrid">
+      <div>
+        <div class="row"><label for="lSys">System</label><select id="lSys"></select></div>
+        <div class="row"><label for="lPreset">Orbit</label><select id="lPreset"></select></div>
+        <div class="btns"><button class="btn primary" id="lLaunch">Launch</button><button class="btn" id="lPause">Pause</button><button class="btn" id="lClear">Clear</button></div>
+        <div class="row" style="margin-top:10px"><label for="lSpeed">Speed</label><select id="lSpeed"><option value="0.25">¼ orbit/s</option><option value="1" selected>1 orbit/s</option><option value="5">5 orbits/s</option><option value="25">25 orbits/s</option></select></div>
+        <div class="row"><label for="lZvc">Forbidden region</label><select id="lZvc"><option value="1" selected>Show</option><option value="0">Hide</option></select></div>
+        <p class="note">Click anywhere on the map to drop a particle at rest in the rotating frame. Up to four at once. Scroll to zoom, drag to pan.</p>
+        <dl class="stats" style="margin-top:12px">
+          <dt>Elapsed</dt><dd id="lTime">0</dd>
+          <dt>Jacobi constant</dt><dd id="lC">n/a</dd>
+          <dt>Jacobi drift</dt><dd id="lDC">n/a</dd>
+        </dl>
+        <p class="note" id="lNote"></p>
+      </div>
+      <div class="pagecanvas"><canvas id="lCanvas" aria-label="Rotating frame view with Lagrange points"></canvas></div>
+    </div>
+  </section>
+
+  <section class="wide" id="belt" data-page="belt" hidden>
+    <div class="head"><h2>Asteroid belt and the Kirkwood gaps</h2></div>
+    <p class="lede">Thousands of massless asteroids spread evenly between 2 and 4.1 AU, pulled by the Sun, Jupiter and Saturn. Where an asteroid's orbital period is a simple fraction of Jupiter's (3:1, 5:2, 2:1), Jupiter tugs it at the same spot every few laps, its orbit stretches, and it is eventually removed. The real Kirkwood gaps took millions of years to clear; the eccentricity chart shows the resonances at work within a few thousand.</p>
+    <div class="duelgrid">
+      <div>
+        <div class="row"><label for="bN">Asteroids</label><select id="bN"><option value="1000">1,000</option><option value="2500" selected>2,500</option><option value="5000">5,000</option></select></div>
+        <div class="row"><label for="bMass">Giant planets</label><select id="bMass"><option value="1" selected>Real mass</option><option value="3">3x mass</option><option value="10">10x mass</option></select></div>
+        <div class="row"><label for="bMars">Mars crossers</label><select id="bMars"><option value="1" selected>Remove</option><option value="0">Keep</option></select></div>
+        <div class="btns"><button class="btn primary" id="bRun">Run</button><button class="btn" id="bReset">Reset</button></div>
+        <dl class="stats" style="margin-top:12px">
+          <dt>Elapsed</dt><dd id="bYears">0 yr</dd>
+          <dt>Speed</dt><dd id="bRate">n/a</dd>
+          <dt>Remaining</dt><dd id="bAlive">0</dd>
+          <dt>Removed, crossed Mars</dt><dd id="bRmMars">0</dd>
+          <dt>Removed, by Jupiter</dt><dd id="bRmJup">0</dd>
+        </dl>
+        <p class="note">Heavier giant planets widen the resonances and speed everything up, a time lapse for gaps that really took millions of years. The gaps come out wider than the real ones. Mars is not simulated; an asteroid whose orbit reaches inside Mars' is counted as removed, because Mars would eventually scatter it.</p>
+        <p class="note" id="bEngine"></p>
+      </div>
+      <div>
+        <div class="twocol">
+          <div class="pagecanvas"><canvas id="bView" aria-label="Top down view of the asteroid belt"></canvas></div>
+          <div>
+            <p class="chartTitle">Share still in the belt, by starting distance</p>
+            <div class="chart"><canvas id="bHist" style="height:240px"></canvas><div class="tip" id="bHistTip"></div></div>
+            <p class="chartTitle" style="margin-top:14px">Highest eccentricity each asteroid has reached</p>
+            <div class="chart"><canvas id="bScatter" style="height:240px"></canvas><div class="tip" id="bScatTip"></div></div>
+            <div class="legend"><span style="--c:var(--series-1)">Still in the belt</span><span style="--c:var(--series-2)">Removed</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wide" id="launch" data-page="launch" hidden>
+    <div class="head"><h2>Launch windows</h2></div>
+    <p class="lede">A porkchop plot. Each point is one trip: leave Earth on the date across the bottom, arrive after the flight time up the side. For every point the engine solves Lambert's problem (which orbit connects those two positions in that time) using planet positions from the validated N body model. The color is the launch energy, C3, that a rocket has to supply; the lightest island is the launch window.</p>
+    <div class="duelgrid">
+      <div>
+        <div class="row"><label for="pcTo">Destination</label><select id="pcTo"><option value="mars" selected>Mars</option><option value="venus">Venus</option><option value="jupiter">Jupiter</option></select></div>
+        <div class="row"><label for="pcYear">Leaving from</label><select id="pcYear"></select></div>
+        <div class="row"><label for="pcShow">Color by</label><select id="pcShow"><option value="c3" selected>Launch energy C3</option><option value="vinf">Arrival speed</option></select></div>
+        <div class="btns"><button class="btn primary" id="pcRun">Compute</button></div>
+        <p class="note" id="pcStatus">Two years of departures, about 15,000 transfers.</p>
+      </div>
+      <div>
+        <div class="tiles" id="pcTiles"></div>
+        <div class="pagecanvas"><canvas id="pcCanvas" aria-label="Porkchop plot"></canvas><div class="tip" id="pcTip"></div></div>
+        <div class="bandLegend" id="pcLegend"></div>
+        <p class="note" id="pcMissions"></p>
+        <p class="note">C3 is twice the energy per kilogram the spacecraft needs beyond escaping Earth, in km²/s². Arrival speed is how fast it approaches the destination, before that planet's gravity speeds it up. Direct transfers only: real missions to Jupiter use flybys of Venus or Earth to save energy.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="nbody.js?v=0.7.1"></script>
+<script>
+(function () {
+  'use strict';
+  const NB = window.NBody;
+  const $ = (id) => document.getElementById(id);
+  const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const SERIES = ['--series-1', '--series-2', '--series-3', '--series-4'].map(css);
+  const INTEG_ORDER = ['rk4', 'leapfrog', 'yoshida4', 'dopri5'];
+  const INTEG_NOTES = {
+    rk4: 'Classic 4th order Runge Kutta. Accurate per step, but not symplectic, so energy leaks steadily. Try a 4 day step: the Moon goes first, then Mercury.',
+    leapfrog: 'Kick drift kick leapfrog. Only 2nd order, but symplectic and time reversible: energy error stays bounded forever.',
+    yoshida4: 'Yoshida 4th order: three leapfrog substeps with one negative weight. Symplectic and far more accurate per step.',
+    dopri5: 'Dormand Prince 5(4), adaptive. Chooses its own step from an error estimate. Very accurate, but not symplectic.',
+  };
+  const SPEEDS = [[0.25, '0.25 day/s'], [1, '1 day/s'], [10, '10 days/s'], [30, '1 month/s'], [100, '100 days/s'], [365.25, '1 year/s'], [3652.5, '10 years/s']];
+  const PRESET_UI = {
+    solar: { speed: 100, duel: [[100, '100 years'], [1000, '1,000 years'], [5000, '5,000 years']], duelDefault: 1000, duelDt: 0.5, diagEvery: 5, body: 'mercury' },
+    trappist1: { speed: 1, duel: [[1, '1 year'], [10, '10 years'], [50, '50 years']], duelDefault: 10, duelDt: 0.005, diagEvery: 0.05, body: 'b' },
+  };
+
+  // ------------------------------------------------------------ state
+  const S = {
+    presetKey: 'solar', sys: null, integ: null, diag: null,
+    playing: false, dir: 1, target: 0, speed: 100,
+    center: 'bary', scale: 'linear', viewAU: 32, panX: 0, panY: 0,
+    selected: 1, trails: [], behind: false,
+  };
+
+  $('ver').textContent = 'engine v' + NB.VERSION;
+
+  // ------------------------------------------------------------ setup
+  INTEG_ORDER.forEach((k) => { const o = document.createElement('option'); o.value = k; o.textContent = NB.INTEGRATORS[k].label; $('integSel').appendChild(o); });
+  $('integSel').value = 'yoshida4';
+  SPEEDS.forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; $('speedSel').appendChild(o); });
+
+  Object.entries(NB.PRESETS).forEach(([key, p]) => {
+    const b = document.createElement('button'); b.textContent = p.label; b.dataset.v = key;
+    b.onclick = () => loadPreset(key); $('presetSeg').appendChild(b);
+  });
+
+  function setSeg(id, v) { $(id).querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); }
+
+  function loadPreset(key) {
+    S.presetKey = key;
+    const p = NB.PRESETS[key], ui = PRESET_UI[key];
+    setSeg('presetSeg', key);
+    $('dtIn').value = p.defaultDt;
+    $('speedSel').value = ui.speed;
+    S.speed = ui.speed;
+    S.viewAU = p.viewAU; S.panX = 0; S.panY = 0;
+    const dur = $('duelDur'); dur.innerHTML = '';
+    ui.duel.forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; dur.appendChild(o); });
+    dur.value = ui.duelDefault; $('duelDt').value = ui.duelDt;
+    stopDuel(); clearDuel();
+    S.sys = null;
+    reset();
+  }
+
+  function makeInteg() {
+    const kind = $('integSel').value;
+    const dt = Math.max(1e-4, parseFloat($('dtIn').value) || 1);
+    $('dtRow').hidden = kind === 'dopri5';
+    $('tolRow').hidden = kind !== 'dopri5';
+    $('integNote').textContent = INTEG_NOTES[kind];
+    S.integ = NB.createIntegrator(kind, { dt, rtol: parseFloat($('tolSel').value), hMax: S.presetKey === 'trappist1' ? 1 : 50 });
+    if (S.sys) S.target = S.sys.t;
+  }
+
+  function buildOpts() {
+    return S.presetKey === 'solar' ? { source: $('srcSel').value, gr: $('grSel').value === '1', scenario: $('scenSel').value } : {};
+  }
+  function reset() {
+    const prevId = S.sys && S.sys.meta[S.selected] ? S.sys.meta[S.selected].id : null;
+    S.sys = NB.PRESETS[S.presetKey].build(buildOpts());
+    $('solarOpts').hidden = S.presetKey !== 'solar';
+    const sel = $('bodySel'); sel.innerHTML = '';
+    S.sys.meta.forEach((m, k) => { if (k === 0) return; const o = document.createElement('option'); o.value = k; o.textContent = m.name; sel.appendChild(o); });
+    const want = prevId && S.sys.index(prevId) > 0 ? prevId : PRESET_UI[S.presetKey].body;
+    S.selected = Math.max(1, S.sys.index(want)); sel.value = S.selected;
+    S.target = S.sys.t;
+    S.diag = new NB.Diagnostics(S.sys, { every: PRESET_UI[S.presetKey].diagEvery, cap: 800 });
+    makeInteg();
+    resetTrails();
+    S.behind = false;
+    updateReadouts(); drawDiag(); draw();
+  }
+
+  // ------------------------------------------------------------ trails
+  const TRAIL_CAP = 360;
+  function resetTrails() {
+    const sys = S.sys;
+    S.trails = sys.meta.map((m, k) => {
+      let period;
+      if (k === 0) { // the star moves mostly in response to the planet with the largest gm * a
+        let bestK = 1, best = -1;
+        for (let j = 1; j < sys.n; j++) { const w = sys.gm[j] * semiMajor(sys, j); if (w > best) { best = w; bestK = j; } }
+        period = orbitalPeriod(sys, bestK);
+      } else period = orbitalPeriod(sys, k);
+      return { buf: new Float64Array(2 * TRAIL_CAP), len: 0, head: 0, every: period / 180, next: -Infinity };
+    });
+  }
+  // Semi major axis about the parent, from elements when known, otherwise from the current state.
+  function semiMajor(sys, k) {
+    const el = sys.meta[k].elements; if (el) return el.a;
+    const p = sys.meta[k].parent, r = sys.relPos(k, p), v = [0, 1, 2].map((c) => sys.vel[3 * k + c] - sys.vel[3 * p + c]);
+    const a = 1 / (2 / Math.hypot(...r) - (v[0] ** 2 + v[1] ** 2 + v[2] ** 2) / sys.centralMu(k));
+    return a > 0 ? a : Math.hypot(...r);
+  }
+  function orbitalPeriod(sys, k) {
+    const a = semiMajor(sys, k); return Math.min(2 * Math.PI * Math.sqrt(a ** 3 / sys.centralMu(k)), 365.25 * 200);
+  }
+  function frameOrigin() {
+    const p = S.sys.pos; return S.center === 'star' ? [p[0], p[1]] : [0, 0];
+  }
+  function sampleTrails(force) {
+    const sys = S.sys, o = frameOrigin();
+    for (let k = 0; k < sys.n; k++) {
+      const tr = S.trails[k];
+      if (!force && Math.abs(sys.t - tr.next) < tr.every && tr.len) continue;
+      if (S.center === 'star' && k === 0) continue;
+      tr.buf[2 * tr.head] = sys.pos[3 * k] - o[0]; tr.buf[2 * tr.head + 1] = sys.pos[3 * k + 1] - o[1];
+      tr.head = (tr.head + 1) % TRAIL_CAP; tr.len = Math.min(TRAIL_CAP, tr.len + 1); tr.next = sys.t;
+    }
+  }
+
+  // ------------------------------------------------------------ view math
+  const cv = $('orbit'), ctx = cv.getContext('2d');
+  let W = 0, H = 0, DPR = 1;
+  function resize() {
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    const r = cv.getBoundingClientRect(); W = r.width; H = r.height;
+    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+    ['diagChart', 'duelChart', 'vChart', 'pChart', 'lCanvas', 'bView', 'bHist', 'bScatter', 'pcCanvas'].forEach((id) => { const c = $(id), rr = c.getBoundingClientRect(); c.width = Math.round(rr.width * DPR); c.height = Math.round(rr.height * DPR); });
+    draw(); drawDiag(); drawDuel(); drawValid(); drawPeri(); if (typeof drawStep3 === 'function') drawStep3();
+  }
+  function pxPerAU() { return Math.min(W, H) / 2 / S.viewAU; }
+  // World (AU, relative to frame origin) to screen pixels.
+  function toScreen(x, y) {
+    let sx = x, sy = y;
+    if (S.scale === 'sqrt') {
+      const r = Math.hypot(x, y);
+      if (r > 0) { const f = Math.sqrt(r * S.viewAU) / r; sx = x * f; sy = y * f; }
+    }
+    return [W / 2 + S.panX + sx * pxPerAU(), H / 2 + S.panY - sy * pxPerAU()];
+  }
+  function ringRadiusPx(r) { return (S.scale === 'sqrt' ? Math.sqrt(r * S.viewAU) : r) * pxPerAU(); }
+
+  // ------------------------------------------------------------ drawing
+  function niceRings() {
+    const out = []; const maxR = S.viewAU * (S.scale === 'sqrt' ? 1.5 : 1.4);
+    const steps = [0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50];
+    const base = steps.find((s) => maxR / s <= 6) || 50;
+    if (S.scale === 'sqrt') { for (const r of [0.01, 0.02, 0.05, 0.1, 0.5, 1, 5, 10, 20, 30, 40]) if (r <= maxR && r >= S.viewAU / 400) out.push(r); }
+    else for (let r = base; r <= maxR; r += base) out.push(+r.toPrecision(6));
+    return out;
+  }
+  function fmtAU(r) { return r >= 1 ? r + ' AU' : r >= 0.01 ? r + ' AU' : (r * NB.AU_KM / 1e3).toFixed(0) + 'k km'; }
+
+  function draw() {
+    if (!S.sys || !W) return;
+    const sys = S.sys, o = frameOrigin();
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.fillStyle = css('--bg'); ctx.fillRect(0, 0, W, H);
+
+    // distance rings around the frame origin
+    const [cx, cy] = toScreen(0, 0);
+    ctx.strokeStyle = css('--grid'); ctx.lineWidth = 1; ctx.fillStyle = css('--text-muted'); ctx.font = '11px ' + css('--mono');
+    for (const r of niceRings()) {
+      const rp = ringRadiusPx(r); ctx.beginPath(); ctx.arc(cx, cy, rp, 0, 2 * Math.PI); ctx.stroke();
+      ctx.fillText(fmtAU(r), cx + rp * 0.7071 + 4, cy + rp * 0.7071 + 12);
+    }
+    // trails
+    for (let k = 0; k < sys.n; k++) {
+      const tr = S.trails[k]; if (tr.len < 2) continue;
+      ctx.strokeStyle = sys.meta[k].color; ctx.lineWidth = k === S.selected ? 1.5 : 1;
+      const start = (tr.head - tr.len + TRAIL_CAP) % TRAIL_CAP;
+      // fade from old to new in 4 segments
+      for (let seg = 0; seg < 4; seg++) {
+        ctx.globalAlpha = 0.12 + 0.18 * seg;
+        ctx.beginPath();
+        const a = Math.floor(seg * (tr.len - 1) / 4), b = Math.floor((seg + 1) * (tr.len - 1) / 4);
+        for (let i = a; i <= b; i++) {
+          const idx = (start + i) % TRAIL_CAP; const [px, py] = toScreen(tr.buf[2 * idx], tr.buf[2 * idx + 1]);
+          i === a ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+        }
+        if (seg === 3) { const [px, py] = toScreen(sys.pos[3 * k] - o[0], sys.pos[3 * k + 1] - o[1]); ctx.lineTo(px, py); }
+        ctx.stroke();
+      }
+    }
+    ctx.globalAlpha = 1;
+
+    // bodies (selected body last so its label wins)
+    ctx.font = '12px ' + css('--sans');
+    const order = [...Array(sys.n).keys()].filter((k) => k !== S.selected).sort((a, b) => (sys.meta[b].type === 'moon') - (sys.meta[a].type === 'moon')).concat([S.selected]);
+    const placed = [];
+    const pts = order.map((k) => {
+      const m = sys.meta[k];
+      const [px, py] = toScreen(sys.pos[3 * k] - o[0], sys.pos[3 * k + 1] - o[1]);
+      let r = k === 0 ? 7 : m.type === 'star' ? 6 : m.type === 'moon' ? 2.5 : 3.5;
+      const trueR = (m.radiusKm / NB.AU_KM) * pxPerAU();
+      if (S.scale === 'linear' && trueR > r) r = trueR;
+      ctx.globalAlpha = r > 20 ? 0.8 : 1;
+      ctx.fillStyle = m.color; ctx.beginPath(); ctx.arc(px, py, r, 0, 2 * Math.PI); ctx.fill();
+      ctx.globalAlpha = 1;
+      if (k === S.selected) { ctx.strokeStyle = css('--text-primary'); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(px, py, r + 5, 0, 2 * Math.PI); ctx.stroke(); }
+      return { k, px, py, r };
+    });
+    // labels: selected first, then the star, then outward; skip any that would collide
+    const labelOrder = [pts[pts.length - 1]].concat(pts.slice(0, -1).sort((a, b) => (a.k === 0 ? -1 : b.k === 0 ? 1 : 0)));
+    for (const p of labelOrder) {
+      const m = sys.meta[p.k];
+      const text = p.k === 0 ? m.name : m.name.replace('TRAPPIST-1 ', '');
+      const tw = ctx.measureText(text).width, lx = p.px + p.r + 5, ly = p.py - p.r - 3;
+      const box = [lx - 2, ly - 12, lx + tw + 2, ly + 3];
+      if (placed.some((q) => !(box[2] < q[0] || box[0] > q[2] || box[3] < q[1] || box[1] > q[3]))) continue;
+      placed.push(box);
+      ctx.fillStyle = p.k === S.selected ? css('--text-primary') : css('--text-secondary');
+      ctx.fillText(text, lx, ly);
+    }
+    // barycenter marker
+    const [bx, by] = toScreen(-o[0], -o[1]);
+    ctx.strokeStyle = css('--text-muted'); ctx.beginPath(); ctx.moveTo(bx - 5, by); ctx.lineTo(bx + 5, by); ctx.moveTo(bx, by - 5); ctx.lineTo(bx, by + 5); ctx.stroke();
+
+    if (S.behind) { ctx.fillStyle = css('--series-4'); ctx.font = '12px ' + css('--sans'); ctx.fillText('Running behind real time: lower the speed or raise the step', 12, H - 30); }
+  }
+
+  // ------------------------------------------------------------ charts
+  // One chart routine for every panel. opts:
+  //   log (default true), xMin (default 0), xMax, xUnit, yUnit,
+  //   yFmt(v) for tooltips, xFmt(x) for the tooltip header
+  function drawChart(canvas, series, opts) {
+    const log = opts.log !== false;
+    const c = canvas.getContext('2d'), w = canvas.width / DPR, h = canvas.height / DPR;
+    c.setTransform(DPR, 0, 0, DPR, 0, 0);
+    c.fillStyle = css('--surface-1'); c.fillRect(0, 0, w, h);
+    const padL = log ? 44 : 52, padR = 18, padT = 8, padB = 24;
+    let xMin = opts.xMin ?? 0, xMax = opts.xMax ?? -Infinity, yMin = Infinity, yMax = -Infinity;
+    const tf = (v) => (log ? (v > 0 ? Math.log10(v) : NaN) : v);
+    for (const s of series) for (let i = 0; i < s.x.length; i++) {
+      if (opts.xMax == null) xMax = Math.max(xMax, s.x[i]);
+      const l = tf(s.y[i]); if (isFinite(l)) { yMin = Math.min(yMin, l); yMax = Math.max(yMax, l); }
+    }
+    if (!isFinite(xMax) || xMax <= xMin) xMax = xMin + 1;
+    let yTicks;
+    if (log) {
+      if (!isFinite(yMin)) { yMin = -16; yMax = -14; }
+      yMin = Math.max(Math.floor(yMin), -17); yMax = Math.ceil(yMax); if (yMax - yMin < 2) yMax = yMin + 2;
+      const st = Math.max(1, Math.ceil((yMax - yMin) / 5)); yTicks = [];
+      for (let l = yMin; l <= yMax; l += st) yTicks.push([l, '1e' + l]);
+    } else {
+      if (!isFinite(yMin)) { yMin = 0; yMax = 1; }
+      if (yMin > 0) yMin = 0; if (yMax <= yMin) yMax = yMin + 1;
+      const st = niceStep((yMax - yMin) / 4); yMin = Math.floor(yMin / st) * st; yMax = Math.ceil(yMax / st) * st; yTicks = [];
+      for (let v = yMin; v <= yMax + st * 1e-9; v += st) yTicks.push([v, fmtNum(+v.toPrecision(6)) + (opts.yUnit || '')]);
+    }
+    const X = (x) => padL + ((x - xMin) / (xMax - xMin)) * (w - padL - padR);
+    const Y = (l) => padT + (1 - (l - yMin) / (yMax - yMin)) * (h - padT - padB);
+    c.strokeStyle = css('--grid'); c.lineWidth = 1; c.fillStyle = css('--text-muted'); c.font = '10px ' + css('--mono');
+    for (const [l, lab] of yTicks) { c.beginPath(); c.moveTo(padL, Y(l)); c.lineTo(w - padR, Y(l)); c.stroke(); c.textAlign = 'right'; c.fillText(lab, padL - 6, Y(l) + 3); }
+    const xt = niceStep((xMax - xMin) / 4);
+    c.textAlign = 'center';
+    for (let x = Math.ceil(xMin / xt) * xt; x <= xMax + 1e-9; x += xt) c.fillText(opts.xTick ? opts.xTick(x) : fmtNum(+x.toPrecision(6)), X(x), h - 8);
+    c.textAlign = 'right'; if (opts.xUnit) c.fillText(opts.xUnit, w - padR, h - 8 - 14);
+    c.lineWidth = 2; c.lineJoin = 'round';
+    for (const s of series) {
+      c.strokeStyle = s.color; c.beginPath(); let started = false;
+      for (let i = 0; i < s.x.length; i++) {
+        const l = tf(s.y[i]); if (!isFinite(l)) { started = false; continue; }
+        const px = X(s.x[i]), py = Y(Math.max(yMin, l));
+        started ? c.lineTo(px, py) : (c.moveTo(px, py), started = true);
+      }
+      c.stroke();
+    }
+    canvas._map = { xMin, xMax, padL, padR, w, series, yFmt: opts.yFmt || ((v) => (v > 0 || !log ? v.toExponential(2) : '0')) };
+  }
+  // Back compat name used by the Step 1 panels
+  const drawLogChart = (canvas, series, opts) => drawChart(canvas, series, Object.assign({ log: true }, opts));
+  function niceStep(raw) { const p = Math.pow(10, Math.floor(Math.log10(raw || 1))); const m = raw / p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; }
+  function fmtNum(x) { return Math.abs(x) >= 10000 ? x.toLocaleString('en-US') : +x.toPrecision(4) + ''; }
+  function attachTip(canvas, tip, fmtX) {
+    canvas.addEventListener('mousemove', (e) => {
+      const m = canvas._map; if (!m) return;
+      const r = canvas.getBoundingClientRect(), mx = e.clientX - r.left;
+      const xv = m.xMin + ((mx - m.padL) / (m.w - m.padL - m.padR)) * (m.xMax - m.xMin);
+      if (xv < m.xMin || xv > m.xMax) { tip.style.display = 'none'; return; }
+      let html = `<div style="color:var(--text-secondary)">${fmtX(xv)}</div>`;
+      for (const s of m.series) {
+        if (!s.x.length) continue;
+        let lo = 0, hi = s.x.length - 1; while (lo < hi) { const mid = (lo + hi) >> 1; s.x[mid] < xv ? lo = mid + 1 : hi = mid; }
+        if (lo > 0 && Math.abs(s.x[lo - 1] - xv) < Math.abs(s.x[lo] - xv)) lo--;
+        html += `<div><span class="k" style="background:${s.color}"></span>${s.name}  ${m.yFmt(s.y[lo])}</div>`;
+      }
+      tip.innerHTML = html; tip.style.display = 'block';
+      const left = Math.min(mx + 12, r.width - tip.offsetWidth - 4);
+      tip.style.left = Math.max(4, left) + 'px'; tip.style.top = '8px';
+    });
+    canvas.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
+  }
+
+  function drawDiag() {
+    if (!S.diag) return;
+    const d = S.diag, t0 = S.sys.t0;
+    const xs = d.t.map((t) => Math.abs(t - t0) / 365.25);
+    drawLogChart($('diagChart'), [
+      { name: 'Energy', color: SERIES[0], x: xs, y: d.dE },
+      { name: 'Ang. mom.', color: SERIES[1], x: xs, y: d.dL },
+    ], { xUnit: 'years' });
+  }
+  attachTip($('diagChart'), $('diagTip'), (x) => x.toFixed(2) + ' yr');
+
+  // ------------------------------------------------------------ readouts
+  function sci(x) { return x === 0 ? '0' : x.toExponential(2); }
+  function updateReadouts() {
+    const sys = S.sys;
+    $('date').textContent = NB.formatJd(sys.t);
+    const yrs = (sys.t - sys.t0) / 365.25;
+    $('elapsed').textContent = (yrs >= 0 ? '+' : '') + (Math.abs(yrs) < 10 ? yrs.toFixed(2) : yrs.toFixed(1)) + ' yr  ·  ' + sys.label;
+    $('sSteps').textContent = sys.steps.toLocaleString('en-US');
+    $('sEvals').textContent = sys.evals.toLocaleString('en-US');
+    $('sStep').textContent = Math.abs(S.integ.lastStep || 0).toPrecision(3) + ' d';
+    const n = S.diag.dE.length;
+    $('sE').textContent = sci(S.diag.dE[n - 1]); $('sL').textContent = sci(S.diag.dL[n - 1]);
+    const k = S.selected, r = sys.relPos(k);
+    $('bDist').textContent = Math.hypot(...r).toFixed(S.presetKey === 'solar' ? 4 : 5) + ' AU';
+    const v = [0, 1, 2].map((c) => sys.vel[3 * k + c] - sys.vel[c]);
+    $('bSpeed').textContent = (Math.hypot(...v) * NB.AU_KM / 86400).toFixed(2) + ' km/s';
+    const dr = NB.keplerDrift(sys, k);
+    $('bDrift').textContent = dr ? (dr.angleDeg < 0.01 ? (dr.angleDeg * 3600).toFixed(1) + '″' : dr.angleDeg.toFixed(3) + '°') : 'n/a';
+    $('bDriftKm').textContent = dr ? (dr.distKm >= 1e6 ? (dr.distKm / 1e6).toFixed(2) + ' million km' : Math.round(dr.distKm).toLocaleString('en-US') + ' km') : 'n/a';
+  }
+
+  // ------------------------------------------------------------ loop
+  let lastFrame = performance.now(), lastUi = 0;
+  function frame(now) {
+    const dtReal = Math.min(0.1, (now - lastFrame) / 1000); lastFrame = now;
+    if (S.playing) {
+      S.target += S.dir * S.speed * dtReal;
+      advance(S.target, 30);
+    }
+    if (S.page === 'lagr') { lgStep(dtReal); lgDraw(); } else draw();
+    if (now - lastUi > 120) { updateReadouts(); drawDiag(); lastUi = now; }
+    requestAnimationFrame(frame);
+  }
+  // Advance toward target within a time budget, in slices so trails and diagnostics sample smoothly.
+  function advance(target, budgetMs) {
+    const sys = S.sys, start = performance.now();
+    const slice = Math.max(Math.min(S.trails.reduce((m, t) => Math.min(m, t.every), Infinity), S.diag.every), (S.integ.dt || 0) * 1.0001) || 1;
+    while (S.dir * (target - sys.t) > 1e-9) {
+      const next = S.dir > 0 ? Math.min(target, sys.t + slice) : Math.max(target, sys.t - slice);
+      const before = sys.t;
+      S.integ.advanceTo(sys, next);
+      if (sys.t === before) break;           // fixed step waiting for a whole step of time
+      S.diag.sample(sys); sampleTrails(false);
+      if (performance.now() - start > budgetMs) { S.behind = S.dir * (target - sys.t) > S.speed * 0.5; S.target = sys.t; return; }
+    }
+    S.behind = false;
+  }
+  // ------------------------------------------------------------ controls
+  $('playBtn').onclick = () => { S.playing = !S.playing; $('playBtn').textContent = S.playing ? 'Pause' : 'Play'; S.target = S.sys.t; };
+  $('stepBtn').onclick = () => { S.target = S.sys.t + S.dir * Math.max(S.speed / 30, S.integ.dt || 0); advance(S.target, 500); updateReadouts(); drawDiag(); };
+  $('revBtn').onclick = () => { S.dir = -S.dir; $('revBtn').classList.toggle('primary', S.dir < 0); $('revBtn').textContent = S.dir < 0 ? 'Reversed' : 'Reverse'; S.target = S.sys.t; };
+  $('resetBtn').onclick = () => { reset(); };
+  $('srcSel').onchange = () => { reset(); };
+  Object.entries(NB.SCENARIOS).forEach(([k, sc]) => { const o = document.createElement('option'); o.value = k; o.textContent = sc.label; $('scenSel').appendChild(o); });
+  $('scenSel').onchange = () => {
+    const sc = NB.SCENARIOS[$('scenSel').value];
+    $('scenNote').textContent = sc.note; $('scenNote').hidden = !sc.note;
+    if ($('scenSel').value !== 'none' && $('integSel').value !== 'dopri5') { $('integSel').value = 'dopri5'; makeInteg(); }
+    reset();
+  };
+  $('grSel').onchange = () => { reset(); };
+  $('speedSel').onchange = (e) => { S.speed = parseFloat(e.target.value); };
+  $('integSel').onchange = () => { makeInteg(); };
+  $('dtIn').onchange = () => { makeInteg(); };
+  $('tolSel').onchange = () => { makeInteg(); };
+  $('bodySel').onchange = (e) => { S.selected = +e.target.value; updateReadouts(); };
+
+  $('centerSeg').onclick = (e) => { const v = e.target.dataset.v; if (!v) return; S.center = v; setSeg('centerSeg', v); resetTrails(); S.panX = S.panY = 0; };
+  $('scaleSeg').onclick = (e) => { const v = e.target.dataset.v; if (!v) return; S.scale = v; setSeg('scaleSeg', v); };
+  $('zoomSeg').onclick = (e) => {
+    const v = e.target.dataset.v; if (!v) return; const p = NB.PRESETS[S.presetKey];
+    S.panX = S.panY = 0;
+    if (v === 'inner') S.viewAU = p.innerAU;
+    if (v === 'outer') S.viewAU = p.viewAU;
+    if (v === 'wobble') { S.viewAU = S.presetKey === 'solar' ? 0.012 : 0.00004; S.center = 'bary'; setSeg('centerSeg', 'bary'); resetTrails(); }
+  };
+
+  // pan, zoom, select
+  let drag = null; const pointers = new Map();
+  cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); pointers.set(e.pointerId, [e.clientX, e.clientY]); drag = { x: e.clientX, y: e.clientY, moved: false, pinch: null }; cv.classList.add('drag'); });
+  cv.addEventListener('pointermove', (e) => {
+    if (!drag || !pointers.has(e.pointerId)) return;
+    const prev = pointers.get(e.pointerId); pointers.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      if (drag.pinch) zoomAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, drag.pinch / d);
+      drag.pinch = d; drag.moved = true; return;
+    }
+    S.panX += e.clientX - prev[0]; S.panY += e.clientY - prev[1];
+    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 4) drag.moved = true;
+  });
+  const endPointer = (e) => {
+    pointers.delete(e.pointerId);
+    if (drag && !drag.moved && pointers.size === 0) pick(e.clientX, e.clientY);
+    if (pointers.size === 0) { drag = null; cv.classList.remove('drag'); }
+  };
+  cv.addEventListener('pointerup', endPointer); cv.addEventListener('pointercancel', endPointer);
+  cv.addEventListener('wheel', (e) => { e.preventDefault(); zoomAt(e.clientX, e.clientY, Math.exp(e.deltaY * 0.0015)); }, { passive: false });
+  function zoomAt(clientX, clientY, factor) {
+    const r = cv.getBoundingClientRect(), mx = clientX - r.left - W / 2, my = clientY - r.top - H / 2;
+    const newView = Math.min(200, Math.max(1e-6, S.viewAU * factor)), f = S.viewAU / newView;
+    S.panX = mx - (mx - S.panX) * f; S.panY = my - (my - S.panY) * f; S.viewAU = newView;
+  }
+  function pick(clientX, clientY) {
+    const r = cv.getBoundingClientRect(), mx = clientX - r.left, my = clientY - r.top, o = frameOrigin();
+    let best = -1, bestD = 18;
+    for (let k = 1; k < S.sys.n; k++) {
+      const [px, py] = toScreen(S.sys.pos[3 * k] - o[0], S.sys.pos[3 * k + 1] - o[1]);
+      const d = Math.hypot(px - mx, py - my); if (d < bestD) { bestD = d; best = k; }
+    }
+    if (best > 0) { S.selected = best; $('bodySel').value = best; updateReadouts(); }
+  }
+
+  // ------------------------------------------------------------ duel
+  const D = { running: false, runs: [], duration: 0 };
+  function clearDuel() {
+    D.runs = []; $('duelTable').innerHTML = ''; $('duelProg').style.width = '0'; drawDuel();
+    $('duelLegend').innerHTML = INTEG_ORDER.map((k, i) => `<span style="--c:${SERIES[i]}">${NB.INTEGRATORS[k].label}</span>`).join('');
+  }
+  function stopDuel() { D.running = false; $('duelRun').disabled = false; $('duelStop').disabled = true; }
+  function startDuel() {
+    stopDuel(); clearDuel();
+    const years = parseFloat($('duelDur').value), dt = Math.max(1e-4, parseFloat($('duelDt').value) || 1);
+    const rtol = parseFloat($('duelTol').value), roundTrip = $('duelRt').value === '1';
+    D.duration = years * 365.25; D.roundTrip = roundTrip;
+    const sample = D.duration / 400;
+    D.runs = INTEG_ORDER.map((kind, i) => {
+      const sys = NB.PRESETS[S.presetKey].build(buildOpts());
+      return {
+        kind, color: SERIES[i], sys, x0: sys.pos.slice(),
+        integ: NB.createIntegrator(kind, { dt, rtol, hMax: S.presetKey === 'trappist1' ? 1 : 50 }),
+        diag: new NB.Diagnostics(sys, { every: sample, cap: 2000 }),
+        phase: 'fwd', ms: 0, done: false, maxE: 0, rtKm: null, lonEnd: null, evalsFwd: 0, stepsFwd: 0,
+      };
+    });
+    D.running = true; $('duelRun').disabled = true; $('duelStop').disabled = false;
+    $('duelStatus').textContent = 'Running…';
+    requestAnimationFrame(duelTick);
+  }
+  function duelTick() {
+    if (!D.running) return;
+    const frameStart = performance.now();
+    const chunk = D.duration / 200;
+    // Round robin so all curves grow together; each run gets a slice of this frame.
+    for (const run of D.runs) {
+      if (run.done) continue;
+      const t0 = performance.now();
+      const sys = run.sys;
+      while (performance.now() - t0 < 6) {
+        if (run.phase === 'fwd') {
+          const tgt = Math.min(sys.t0 + D.duration, sys.t + chunk);
+          run.integ.advanceTo(sys, tgt);
+          run.diag.sample(sys);
+          const fwdEnd = sys.t0 + D.duration;
+          // fixed steppers may stop a fraction of a step short; that is fine
+          if (fwdEnd - sys.t < Math.max(1e-9, (run.integ.dt || 0) * 1.0001)) {
+            run.diag.sample(sys, true);
+            run.maxE = Math.max(...run.diag.dE);
+            const r = sys.relPos(1); run.lonEnd = ((Math.atan2(r[1], r[0]) / NB.DEG) + 360) % 360;
+            run.evalsFwd = sys.evals; run.stepsFwd = sys.steps;
+            if (D.roundTrip) { run.phase = 'back'; run.integ = NB.createIntegrator(run.kind, { dt: run.integ.dt, rtol: run.integ.rtol, hMax: run.integ.hMax }); }
+            else { run.done = true; break; }
+          }
+        } else {
+          run.integ.advanceTo(sys, Math.max(sys.t0, sys.t - chunk));
+          if (sys.t - sys.t0 < Math.max(1e-9, (run.integ.dt || 0) * 1.0001)) {
+            let w = 0; for (let q = 0; q < run.x0.length; q++) w = Math.max(w, Math.abs(sys.pos[q] - run.x0[q]));
+            run.rtKm = w * NB.AU_KM; run.done = true; break;
+          }
+        }
+      }
+      run.ms += performance.now() - t0;
+      if (performance.now() - frameStart > 40) break;
+    }
+    // progress: forward is the first half when round trip is on
+    const prog = D.runs.reduce((a, r) => {
+      const f = Math.min(1, (r.sys.t - r.sys.t0) / D.duration);
+      return a + (r.done ? 1 : r.phase === 'fwd' ? (D.roundTrip ? f / 2 : f) : 0.5 + (1 - f) / 2);
+    }, 0) / D.runs.length;
+    $('duelProg').style.width = (prog * 100).toFixed(1) + '%';
+    drawDuel(); renderDuelTable();
+    if (D.runs.every((r) => r.done)) {
+      stopDuel(); $('duelStatus').textContent = 'Done. Hover the chart to read values.';
+      return;
+    }
+    requestAnimationFrame(duelTick);
+  }
+  function drawDuel() {
+    const c = $('duelChart'); if (!c.width) return;
+    const series = D.runs.map((r) => ({ name: NB.INTEGRATORS[r.kind].label, color: r.color, x: r.diag.t.map((t) => (t - r.sys.t0) / 365.25), y: r.diag.dE }));
+    drawLogChart(c, series, { xUnit: 'years', xMax: D.duration ? D.duration / 365.25 : 1 });
+  }
+  attachTip($('duelChart'), $('duelTip'), (x) => fmtNum(+x.toPrecision(4)) + ' yr');
+  function renderDuelTable() {
+    const bodyName = S.sys.meta[1].name.replace('TRAPPIST-1 ', 'TRAPPIST-1 ');
+    let html = `<thead><tr><th>Method</th><th>Steps</th><th>Force evals</th><th>Time</th><th>Max |ΔE/E|</th><th>Round trip error</th><th>${bodyName} longitude at end</th></tr></thead><tbody>`;
+    for (const r of D.runs) {
+      const steps = r.stepsFwd || r.sys.steps, evals = r.evalsFwd || r.sys.evals;
+      html += `<tr><td><span class="sw" style="background:${r.color}"></span>${NB.INTEGRATORS[r.kind].label}</td>` +
+        `<td>${steps.toLocaleString('en-US')}</td><td>${evals.toLocaleString('en-US')}</td><td>${(r.ms / 1000).toFixed(2)} s</td>` +
+        `<td>${r.lonEnd === null ? '…' : sci(r.maxE)}</td>` +
+        `<td>${r.rtKm === null ? (D.roundTrip ? '…' : 'n/a') : fmtKm(r.rtKm)}</td>` +
+        `<td>${r.lonEnd === null ? '…' : r.lonEnd.toFixed(4) + '°'}</td></tr>`;
+    }
+    $('duelTable').innerHTML = html + '</tbody>';
+  }
+  function fmtKm(km) { return km < 0.001 ? (km * 1e6).toFixed(1) + ' mm' : km < 1 ? (km * 1000).toFixed(2) + ' m' : km < 1e6 ? km.toFixed(1) + ' km' : (km / 1e6).toFixed(2) + ' million km'; }
+  $('duelRun').onclick = startDuel;
+  $('duelStop').onclick = () => { stopDuel(); $('duelStatus').textContent = 'Stopped.'; };
+
+
+  // ------------------------------------------------------------ validation vs JPL
+  const VAL_BODIES = ['mercury', 'venus', 'earth', 'moon', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto'];
+  const V = { running: false, data: null, sel: [['mercury', 0], ['earth', 1], ['moon', 2], ['jupiter', 3]], xMin: 2000, xMax: 2100 };
+  INTEG_ORDER.forEach((k) => { const o = document.createElement('option'); o.value = k; o.textContent = NB.INTEGRATORS[k].label; $('vMethod').appendChild(o); });
+  $('vMethod').value = 'dopri5';
+  const syncVRows = () => { const ad = $('vMethod').value === 'dopri5'; $('vDtRow').hidden = ad; $('vTolRow').hidden = !ad; };
+  $('vMethod').onchange = syncVRows; syncVRows();
+  const bodyName = (id) => ({ earth: 'Earth', moon: 'Moon' }[id] || id[0].toUpperCase() + id.slice(1));
+  function renderChips() {
+    const full = V.sel.length >= 4;
+    $('vChips').innerHTML = VAL_BODIES.map((id) => {
+      const on = V.sel.find((q) => q[0] === id);
+      const c = on ? SERIES[on[1]] : 'transparent';
+      return `<button class="chip${on ? ' on' : ''}" data-id="${id}" style="--c:${c}" ${!on && full ? 'disabled' : ''} aria-pressed="${!!on}">${bodyName(id)}</button>`;
+    }).join('');
+    $('vLegend').innerHTML = V.sel.map(([id, slot]) => `<span style="--c:${SERIES[slot]}">${bodyName(id)}</span>`).join('');
+  }
+  $('vChips').onclick = (e) => {
+    const id = e.target.dataset && e.target.dataset.id; if (!id) return;
+    const i = V.sel.findIndex((q) => q[0] === id);
+    if (i >= 0) V.sel.splice(i, 1);
+    else if (V.sel.length < 4) { const used = V.sel.map((q) => q[1]); V.sel.push([id, [0, 1, 2, 3].find((k) => !used.includes(k))]); }
+    renderChips(); drawValid();
+  };
+  renderChips();
+
+  function loadReference(cb) {
+    if (window.NBodyReference) return cb();
+    $('vStatus').textContent = 'Loading JPL reference data…';
+    const sc = document.createElement('script'); sc.src = 'reference-de421.js';
+    sc.onload = () => cb();
+    sc.onerror = () => { $('vStatus').textContent = 'Could not load reference-de421.js. Keep it next to index.html.'; stopValid(); };
+    document.head.appendChild(sc);
+  }
+  function stopValid() { V.running = false; $('vRun').disabled = false; $('vStop').disabled = true; }
+  function startValid() {
+    stopValid(); $('vRun').disabled = true; $('vStop').disabled = false;
+    loadReference(() => {
+      const R = window.NBodyReference;
+      const span = $('vSpan').value, gr = $('vGr').value === '1', kind = $('vMethod').value;
+      const opts = { dt: parseFloat($('vDt').value), rtol: parseFloat($('vTol').value) };
+      const i0 = Math.round((NB.J2000 - R.meta.start) / R.meta.step);
+      const legs = [];
+      if (span !== 'back') legs.push({ dir: 1, i: i0 + 1, end: R.meta.count - 1 });
+      if (span !== 'fwd') legs.push({ dir: -1, i: i0, end: 0 });
+      legs.forEach((L) => { L.sys = NB.buildSolarSystem({ gr }); L.integ = NB.createIntegrator(kind, opts); L.total = Math.abs(L.end - L.i) + 1; L.done = 0; });
+      V.xMin = span === 'fwd' ? 2000 : 1900; V.xMax = span === 'back' ? 2000 : 2100;
+      V.data = { kind, gr, series: {}, max: {}, end: {}, maxArc: {}, kepMax: {}, legs, R, ms: 0 };
+      VAL_BODIES.forEach((id) => { V.data.series[id] = []; V.data.max[id] = 0; V.data.maxArc[id] = 0; V.data.kepMax[id] = 0; V.data.end[id] = {}; });
+      V.running = true; $('vStatus').textContent = 'Running…';
+      requestAnimationFrame(validTick);
+    });
+  }
+  function validTick() {
+    if (!V.running) return;
+    const D = V.data, R = D.R, start = performance.now();
+    for (const L of D.legs) {
+      while (L.done < L.total && performance.now() - start < 30) {
+        const i = L.i;
+        L.integ.advanceTo(L.sys, R.time(i));
+        const sys = L.sys, year = 2000 + (R.time(i) - NB.J2000) / 365.25;
+        const res = NB.residualsKm(sys, R, i);
+        const sun = R.position('sun', i);
+        for (const id of VAL_BODIES) {
+          const km = res[id]; if (km == null) continue;
+          D.series[id].push([year, km]);
+          if (km > D.max[id]) D.max[id] = km;
+          const p = R.position(id, i), k = sys.index(id);
+          const dist = Math.hypot(p[0] - sun[0], p[1] - sun[1], p[2] - sun[2]) * NB.AU_KM;
+          D.maxArc[id] = Math.max(D.maxArc[id], (km / dist) * 206264.8);
+          if (id !== 'moon') { // Kepler ellipse from mean elements vs JPL, as seen from the Sun
+            const kep = NB.propagateKepler(sys.meta[k].elements, sys.centralMu(k), R.time(i) - NB.J2000).r;
+            const jp = [p[0] - sun[0], p[1] - sun[1], p[2] - sun[2]];
+            const cosA = (kep[0] * jp[0] + kep[1] * jp[1] + kep[2] * jp[2]) / (Math.hypot(...kep) * Math.hypot(...jp));
+            D.kepMax[id] = Math.max(D.kepMax[id], Math.acos(Math.min(1, cosA)) / NB.DEG);
+          }
+          if (i === L.end) D.end[id][L.dir > 0 ? 'fwd' : 'back'] = km;
+        }
+        L.i += L.dir; L.done++;
+      }
+    }
+    D.ms += performance.now() - start;
+    const prog = D.legs.reduce((a, L) => a + L.done / L.total, 0) / D.legs.length;
+    $('vProg').style.width = (prog * 100).toFixed(1) + '%';
+    drawValid(); renderValidTable();
+    if (D.legs.every((L) => L.done >= L.total)) {
+      stopValid();
+      $('vStatus').textContent = `Done in ${(D.ms / 1000).toFixed(1)} s, ${D.legs.reduce((a, L) => a + L.sys.evals, 0).toLocaleString('en-US')} force evaluations.`;
+      return;
+    }
+    requestAnimationFrame(validTick);
+  }
+  function fmtKmShort(km) { return km < 10 ? km.toFixed(1) + ' km' : km < 1e6 ? Math.round(km).toLocaleString('en-US') + ' km' : (km / 1e6).toFixed(2) + ' million km'; }
+  function fmtArc(a) { return a < 1 ? a.toFixed(3) + '″' : a < 60 ? a.toFixed(2) + '″' : a < 3600 ? (a / 60).toFixed(2) + '′' : (a / 3600).toFixed(2) + '°'; }
+  function drawValid() {
+    const c = $('vChart'); if (!c.width) return;
+    const D = V.data;
+    const series = V.sel.map(([id, slot]) => {
+      const pts = D ? D.series[id].slice().sort((a, b) => a[0] - b[0]) : [];
+      return { name: bodyName(id), color: SERIES[slot], x: pts.map((q) => q[0]), y: pts.map((q) => q[1]) };
+    });
+    drawChart(c, series, { log: true, xMin: V.xMin, xMax: V.xMax, xUnit: 'year', xTick: (x) => String(Math.round(x)), yFmt: (v) => fmtKmShort(v) });
+  }
+  attachTip($('vChart'), $('vTip'), (x) => 'Year ' + x.toFixed(1));
+  function renderValidTable() {
+    const D = V.data; if (!D) return;
+    const both = D.legs.length === 2;
+    let html = `<thead><tr><th>Body</th><th>Max residual</th>${D.legs.map((L) => `<th>At ${L.dir > 0 ? 2100 : 1900}</th>`).join('')}<th>Max angle from Sun</th><th>Kepler ellipse error</th></tr></thead><tbody>`;
+    for (const id of VAL_BODIES) {
+      const on = V.sel.find((q) => q[0] === id);
+      html += `<tr><td>${on ? `<span class="sw" style="background:${SERIES[on[1]]}"></span>` : '<span class="sw" style="background:transparent"></span>'}${bodyName(id)}</td>` +
+        `<td>${fmtKmShort(D.max[id])}</td>` +
+        D.legs.map((L) => { const v = D.end[id][L.dir > 0 ? 'fwd' : 'back']; return `<td>${v == null ? '…' : fmtKmShort(v)}</td>`; }).join('') +
+        `<td>${fmtArc(D.maxArc[id])}</td><td>${id === 'moon' ? 'n/a' : D.kepMax[id].toFixed(3) + '°'}</td></tr>`;
+    }
+    $('vTable').innerHTML = html + '</tbody>';
+  }
+  $('vRun').onclick = startValid;
+  $('vStop').onclick = () => { stopValid(); $('vStatus').textContent = 'Stopped.'; };
+
+  // ------------------------------------------------------------ Mercury's perihelion
+  const P = { res: null };
+  function drawPeri() {
+    const c = $('pChart'); if (!c.width) return;
+    const series = !P.res ? [] : [['full0', 'Newtonian only', SERIES[0]], ['full1', 'With relativity', SERIES[1]]].map(([k, name, color]) => {
+      const r = P.res[k]; if (!r) return { name, color, x: [], y: [] };
+      return { name, color, x: r.t.map((t) => t * 100), y: r.varpiArcsec.map((v) => v - r.varpiArcsec[0]) };
+    });
+    drawChart(c, series, { log: false, xMin: 0, xMax: 100, xUnit: 'years since 2000', yUnit: '″', yFmt: (v) => v.toFixed(1) + '″' });
+  }
+  attachTip($('pChart'), $('pTip'), (x) => '+' + x.toFixed(1) + ' yr');
+  function renderPeriTiles() {
+    const r = P.res || {};
+    const v = (k) => (r[k] ? r[k].arcsecPerCentury : null);
+    const grOnly = v('two1') != null && v('two0') != null ? v('two1') - v('two0') : null;
+    const tile = (lab, val, sub) => `<div class="tile"><div class="lab">${lab}</div><div class="val">${val == null ? '…' : val}</div><div class="sub">${sub}</div></div>`;
+    $('pTiles').innerHTML =
+      tile('From the planets', v('full0') == null ? null : v('full0').toFixed(1) + '″', 'Newtonian, per century') +
+      tile('From relativity', grOnly == null ? null : grOnly.toFixed(2) + '″', 'Einstein predicted 42.98″') +
+      tile('Total', v('full1') == null ? null : v('full1').toFixed(1) + '″', 'Observed: about 574″');
+  }
+  renderPeriTiles();
+  $('pRun').onclick = () => {
+    $('pRun').disabled = true; P.res = {}; renderPeriTiles(); drawPeri();
+    const jobs = [['two0', { twoBody: true, gr: false }, 'Sun and Mercury alone, Newtonian'], ['two1', { twoBody: true, gr: true }, 'Sun and Mercury alone, with relativity'],
+      ['full0', { gr: false }, 'Full Solar System, Newtonian'], ['full1', { gr: true }, 'Full Solar System, with relativity']];
+    const next = (j) => {
+      if (j >= jobs.length) { $('pRun').disabled = false; $('pStatus').textContent = 'Done. Sun and Mercury alone precess ' + P.res.two0.arcsecPerCentury.toFixed(2) + '″ without relativity: that small leftover is the integrator\'s own error.'; return; }
+      $('pStatus').textContent = `Running ${j + 1} of 4: ${jobs[j][2]}…`;
+      setTimeout(() => { P.res[jobs[j][0]] = NB.perihelionPrecession(jobs[j][1]); renderPeriTiles(); drawPeri(); next(j + 1); }, 30);
+    };
+    next(0);
+  };
+
+
+  // ============================================================ Step 3 pages
+  const RAMP = ['#cde2fb', '#9ec5f4', '#6da7ec', '#3987e5', '#256abf', '#184f95'];   // light = best
+  function sizeCanvas(c) { const r = c.getBoundingClientRect(); c.width = Math.round(r.width * DPR); c.height = Math.round(r.height * DPR); return [r.width, r.height]; }
+  function calToJd(y, m, d) { const a = Math.floor((14 - m) / 12), yy = y + 4800 - a, mm = m + 12 * a - 3; return d + Math.floor((153 * mm + 2) / 5) + 365 * yy + Math.floor(yy / 4) - Math.floor(yy / 100) + Math.floor(yy / 400) - 32045 - 0.5; }
+  function axisText(c, txt, x, y, align) { c.textAlign = align || 'center'; c.fillText(txt, x, y); }
+
+  // ------------------------------------------------------------ tabs
+  function showPage(pg) {
+    if (!['sim', 'jpl', 'lagr', 'belt', 'launch'].includes(pg)) pg = 'sim';
+    document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.page === pg));
+    document.querySelectorAll('main [data-page]').forEach((el) => { el.hidden = el.dataset.page !== pg; });
+    document.querySelector('main').classList.toggle('full', pg !== 'sim');
+    S.page = pg;
+    try { history.replaceState(null, '', '#' + pg); } catch (e) { /* file:// in some browsers */ }
+    resize();
+    if (pg === 'launch' && !PC.data && !PC.busy) computePorkchop();
+  }
+  $('tabs').onclick = (e) => { const pg = e.target.dataset && e.target.dataset.page; if (pg) showPage(pg); };
+  window.addEventListener('hashchange', () => { const pg = location.hash.slice(1); if (pg && pg !== S.page) showPage(pg); });
+
+  // ------------------------------------------------------------ Lagrange points
+  const LG = { key: 'sunJupiter', mu: 0, parts: [], running: true, cx: 0.2, cy: 0, half: 1.35, zvc: null, zvcKey: '', slots: [] };
+  Object.entries(NB.CR3BP.presets).forEach(([k, p]) => { const o = document.createElement('option'); o.value = k; o.textContent = p.label; $('lSys').appendChild(o); });
+  function lgSetSystem(key) {
+    LG.key = key; const P = NB.CR3BP.presets[key]; LG.mu = P.mu; LG.parts = []; LG.zvcKey = '';
+    LG.points = NB.CR3BP.lagrangePoints(LG.mu);
+    LG.half = 1.35; LG.cx = 0.1; LG.cy = 0;
+    const sel = $('lPreset'); sel.innerHTML = '';
+    Object.entries(NB.CR3BP.orbitPresets(LG.mu)).forEach(([k, o]) => { const op = document.createElement('option'); op.value = k; op.textContent = o.label; sel.appendChild(op); });
+    $('lNote').textContent = `${P.secondary} is ${(LG.mu * 100).toPrecision(2)}% of the pair's mass. One orbit here is ${P.periodDays < 100 ? P.periodDays.toFixed(1) + ' days' : (P.periodDays / 365.25).toFixed(2) + ' years'}.` +
+      (key === 'earthMoon' ? ' The Moon is too heavy for stable horseshoes, so only the tadpole preset is offered.' : '');
+    lgDraw();
+  }
+  $('lSys').onchange = (e) => lgSetSystem(e.target.value);
+  function lgAdd(state, label) {
+    const used = LG.parts.map((p) => p.slot);
+    if (LG.parts.length >= 4) LG.parts.shift();
+    const slot = [0, 1, 2, 3].find((k) => !LG.parts.some((p) => p.slot === k));
+    LG.parts.push({ s: Float64Array.from(state), t: 0, h: 1e-3, trail: [state[0], state[1]], slot, C0: NB.CR3BP.jacobi(LG.mu, state), dead: false, label });
+    LG.zvcKey = ''; LG.running = true; $('lPause').textContent = 'Pause';
+  }
+  $('lLaunch').onclick = () => { const o = NB.CR3BP.orbitPresets(LG.mu)[$('lPreset').value]; lgAdd(o.state, o.label); };
+  $('lPause').onclick = () => { LG.running = !LG.running; $('lPause').textContent = LG.running ? 'Pause' : 'Resume'; };
+  $('lClear').onclick = () => { LG.parts = []; LG.zvcKey = ''; lgDraw(); };
+  $('lZvc').onchange = () => lgDraw();
+  function lgStep(dtReal) {
+    if (!LG.running || !LG.parts.length) return;
+    const dt = parseFloat($('lSpeed').value) * 2 * Math.PI * dtReal, mu = LG.mu, f = NB.CR3BP.deriv(mu);
+    const s2 = 1 - mu;
+    for (const p of LG.parts) {
+      if (p.dead) continue;
+      const res = NB.solveODE(f, p.s, p.t, p.t + dt, { rtol: 1e-11, atol: 1e-13, h: p.h, hMax: 0.02, maxSteps: 20000,
+        onStep: (t, y) => {
+          p.trail.push(y[0], y[1]);
+          const r1 = Math.hypot(y[0] + mu, y[1]), r2 = Math.hypot(y[0] - s2, y[1]);
+          if (r1 < 0.005 || r2 < 0.0005 || r1 > 6) p.dead = true;
+        } });
+      p.s = res.y; p.t = res.t; p.h = res.h;
+      if (p.trail.length > 16000) p.trail.splice(0, p.trail.length - 16000);
+    }
+  }
+  const lcv = $('lCanvas');
+  function lgToScreen(x, y, w, h) { const k = Math.min(w, h) / 2 / LG.half; return [w / 2 + (x - LG.cx) * k, h / 2 - (y - LG.cy) * k]; }
+  function lgToWorld(px, py, w, h) { const k = Math.min(w, h) / 2 / LG.half; return [LG.cx + (px - w / 2) / k, LG.cy - (py - h / 2) / k]; }
+  function lgDraw() {
+    if (S.page !== 'lagr' || !lcv.width) return;
+    const c = lcv.getContext('2d'), w = lcv.width / DPR, h = lcv.height / DPR, mu = LG.mu;
+    c.setTransform(DPR, 0, 0, DPR, 0, 0); c.fillStyle = css('--bg'); c.fillRect(0, 0, w, h);
+    // forbidden region for the newest particle: where 2 Omega < C
+    const newest = LG.parts[LG.parts.length - 1];
+    if (newest && $('lZvc').value === '1') {
+      const key = [newest.C0, mu, LG.cx, LG.cy, LG.half, w, h].join();
+      if (key !== LG.zvcKey) {
+        const step = 3, gw = Math.ceil(w / step), gh = Math.ceil(h / step);
+        const off = document.createElement('canvas'); off.width = gw; off.height = gh;
+        const oc = off.getContext('2d'), img = oc.createImageData(gw, gh);
+        for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
+          const [x, y] = lgToWorld(i * step + step / 2, j * step + step / 2, w, h);
+          if (2 * NB.CR3BP.omega(mu, x, y) < newest.C0) { const q = 4 * (j * gw + i); img.data[q] = 120; img.data[q + 1] = 126; img.data[q + 2] = 140; img.data[q + 3] = 60; }
+        }
+        oc.putImageData(img, 0, 0); LG.zvc = off; LG.zvcKey = key;
+      }
+      c.imageSmoothingEnabled = true; c.drawImage(LG.zvc, 0, 0, w, h);
+    }
+    // reference circle: the secondary's orbit around the primary
+    const [px0, py0] = lgToScreen(-mu, 0, w, h), kpx = Math.min(w, h) / 2 / LG.half;
+    c.strokeStyle = css('--grid'); c.setLineDash([4, 4]); c.beginPath(); c.arc(px0, py0, kpx, 0, 2 * Math.PI); c.stroke(); c.setLineDash([]);
+    // trails
+    for (const p of LG.parts) {
+      c.strokeStyle = SERIES[p.slot]; c.lineWidth = 1.5; c.globalAlpha = 0.85; c.beginPath();
+      for (let i = 0; i < p.trail.length; i += 2) { const [sx, sy] = lgToScreen(p.trail[i], p.trail[i + 1], w, h); i ? c.lineTo(sx, sy) : c.moveTo(sx, sy); }
+      c.stroke(); c.globalAlpha = 1;
+      const [sx, sy] = lgToScreen(p.s[0], p.s[1], w, h);
+      c.fillStyle = SERIES[p.slot]; c.beginPath(); c.arc(sx, sy, 4, 0, 2 * Math.PI); c.fill();
+      c.strokeStyle = css('--bg'); c.lineWidth = 2; c.stroke();
+    }
+    // bodies
+    const P = NB.CR3BP.presets[LG.key];
+    c.font = '12px ' + css('--sans');
+    const body = (x, y, r, col, name) => { const [sx, sy] = lgToScreen(x, y, w, h); c.fillStyle = col; c.beginPath(); c.arc(sx, sy, r, 0, 2 * Math.PI); c.fill(); c.fillStyle = css('--text-secondary'); axisText(c, name, sx, sy + r + 14); };
+    body(-mu, 0, 9, '#ffd166', P.primary); body(1 - mu, 0, 5, '#d9a46c', P.secondary);
+    // Lagrange points
+    c.strokeStyle = css('--text-primary'); c.lineWidth = 1.5; c.fillStyle = css('--text-primary'); c.font = '12px ' + css('--mono');
+    for (const L of LG.points) {
+      const [sx, sy] = lgToScreen(L.x, L.y, w, h);
+      c.beginPath(); c.moveTo(sx - 4, sy - 4); c.lineTo(sx + 4, sy + 4); c.moveTo(sx + 4, sy - 4); c.lineTo(sx - 4, sy + 4); c.stroke();
+      axisText(c, L.name, sx, sy - 9);
+    }
+    // readouts
+    const P2 = NB.CR3BP.presets[LG.key];
+    if (newest) {
+      const orbits = newest.t / (2 * Math.PI), days = orbits * P2.periodDays;
+      $('lTime').textContent = `${orbits.toFixed(1)} orbits · ${days > 730 ? (days / 365.25).toFixed(0) + ' yr' : days.toFixed(0) + ' d'}`;
+      const C = NB.CR3BP.jacobi(mu, newest.s);
+      $('lC').textContent = C.toFixed(6); $('lDC').textContent = Math.abs(C - newest.C0).toExponential(1);
+    } else { $('lTime').textContent = '0'; $('lC').textContent = 'n/a'; $('lDC').textContent = 'n/a'; }
+  }
+  // pan, zoom, click to drop
+  let lDrag = null;
+  lcv.addEventListener('pointerdown', (e) => { lcv.setPointerCapture(e.pointerId); lDrag = { x: e.clientX, y: e.clientY, moved: false }; });
+  lcv.addEventListener('pointermove', (e) => {
+    if (!lDrag) return; const dx = e.clientX - lDrag.x, dy = e.clientY - lDrag.y;
+    if (Math.hypot(dx, dy) > 4) lDrag.moved = true;
+    if (lDrag.moved) { const r = lcv.getBoundingClientRect(), k = Math.min(r.width, r.height) / 2 / LG.half; LG.cx -= dx / k; LG.cy += dy / k; lDrag.x = e.clientX; lDrag.y = e.clientY; lgDraw(); }
+  });
+  lcv.addEventListener('pointerup', (e) => {
+    if (lDrag && !lDrag.moved) { const r = lcv.getBoundingClientRect(); const [x, y] = lgToWorld(e.clientX - r.left, e.clientY - r.top, r.width, r.height); lgAdd([x, y, 0, 0], 'Dropped at rest'); }
+    lDrag = null;
+  });
+  lcv.addEventListener('wheel', (e) => {
+    e.preventDefault(); const r = lcv.getBoundingClientRect();
+    const [wx, wy] = lgToWorld(e.clientX - r.left, e.clientY - r.top, r.width, r.height);
+    const f = Math.exp(e.deltaY * 0.0015); LG.half = Math.min(6, Math.max(0.002, LG.half * f));
+    const [nx, ny] = lgToWorld(e.clientX - r.left, e.clientY - r.top, r.width, r.height); LG.cx += wx - nx; LG.cy += wy - ny; lgDraw();
+  }, { passive: false });
+  lgSetSystem('sunJupiter');
+
+  // ------------------------------------------------------------ asteroid belt
+  const BT = { worker: null, core: null, snap: null, running: false, lastWall: 0, lastYears: 0, speed: 0, timer: null };
+  function btOnSnap(snap) {
+    const now = performance.now();
+    if (BT.lastWall && snap.years > BT.lastYears) BT.speed = (snap.years - BT.lastYears) / ((now - BT.lastWall) / 1000);
+    BT.lastWall = now; BT.lastYears = snap.years; BT.snap = snap;
+    $('bYears').textContent = Math.round(snap.years).toLocaleString('en-US') + ' yr';
+    $('bRate').textContent = BT.running && BT.speed ? Math.round(BT.speed).toLocaleString('en-US') + ' yr/s' : 'n/a';
+    $('bAlive').textContent = snap.alive.toLocaleString('en-US') + ' of ' + snap.n.toLocaleString('en-US');
+    $('bRmMars').textContent = snap.removedMars.toLocaleString('en-US'); $('bRmJup').textContent = snap.removedJup.toLocaleString('en-US');
+    btDraw();
+  }
+  function btConfig() {
+    const cfg = NB.asteroidBeltConfig({ n: +$('bN').value, h: 90, removeMarsCrossers: $('bMars').value === '1' });
+    const m = +$('bMass').value; cfg.planets.forEach((p) => { p.gm *= m; });
+    return cfg;
+  }
+  function btStop() { BT.running = false; $('bRun').textContent = 'Run'; if (BT.worker) BT.worker.postMessage({ cmd: 'pause' }); clearTimeout(BT.timer); }
+  function btReset() {
+    btStop();
+    if (BT.worker) { BT.worker.terminate(); BT.worker = null; }
+    BT.core = null; BT.lastWall = 0; BT.lastYears = 0; BT.speed = 0;
+    const cfg = btConfig();
+    try {
+      BT.worker = NB.createSwarmWorker();
+      BT.worker.onmessage = (e) => btOnSnap(e.data);
+      BT.worker.onerror = () => { BT.worker = null; btMainThread(cfg); };
+      BT.worker.postMessage({ cmd: 'init', cfg });
+      $('bEngine').textContent = 'Running in a background worker, so the page stays responsive.';
+    } catch (e) { btMainThread(cfg); }
+  }
+  function btMainThread(cfg) {
+    BT.core = NB.swarmCore(); BT.core.init(cfg); btOnSnap(BT.core.snapshot());
+    $('bEngine').textContent = 'Background workers are unavailable here, so this runs on the page in short slices.';
+  }
+  function btMainTick() {
+    if (!BT.running || !BT.core) return;
+    const t0 = performance.now(); while (performance.now() - t0 < 25) BT.core.step();
+    if (performance.now() - BT.lastWall > 250) btOnSnap(BT.core.snapshot());
+    BT.timer = setTimeout(btMainTick, 0);
+  }
+  $('bRun').onclick = () => {
+    if (BT.running) { btStop(); return; }
+    BT.running = true; $('bRun').textContent = 'Pause'; BT.lastWall = performance.now(); BT.lastYears = BT.snap ? BT.snap.years : 0;
+    if (BT.worker) BT.worker.postMessage({ cmd: 'run' }); else btMainTick();
+  };
+  $('bReset').onclick = btReset;
+  ['bN', 'bMass', 'bMars'].forEach((id) => { $(id).onchange = btReset; });
+  const A_LO = 2.0, A_HI = 4.1;
+  function btDraw() {
+    if (S.page !== 'belt' || !BT.snap) return;
+    const sn = BT.snap;
+    // top down view
+    {
+      const cvb = $('bView'), c = cvb.getContext('2d'), w = cvb.width / DPR, h = cvb.height / DPR;
+      if (!w) return;
+      c.setTransform(DPR, 0, 0, DPR, 0, 0); c.fillStyle = css('--bg'); c.fillRect(0, 0, w, h);
+      const k = Math.min(w, h) / 2 / 5.8, X = (x) => w / 2 + x * k, Y = (y) => h / 2 - y * k;
+      c.strokeStyle = css('--grid'); c.setLineDash([3, 4]);
+      for (const [r, lab] of [[1.524, 'Mars'], [5.2, 'Jupiter']]) { c.beginPath(); c.arc(X(0), Y(0), r * k, 0, 2 * Math.PI); c.stroke(); c.fillStyle = css('--text-muted'); c.font = '11px ' + css('--sans'); c.fillText(lab, X(0) + r * k * 0.71 + 4, Y(0) + r * k * 0.71 + 12); }
+      c.setLineDash([]);
+      c.fillStyle = SERIES[0]; c.globalAlpha = 0.75;
+      for (let i = 0; i < sn.n; i++) if (sn.a[i] === sn.a[i]) c.fillRect(X(sn.x[i]) - 0.75, Y(sn.y[i]) - 0.75, 1.5, 1.5);
+      c.globalAlpha = 1;
+      c.fillStyle = '#ffd166'; c.beginPath(); c.arc(X(0), Y(0), 6, 0, 2 * Math.PI); c.fill();
+      const pcol = { jupiter: '#d9a46c', saturn: '#e6d08a' };
+      for (const p of sn.planets) { c.fillStyle = pcol[p.id] || '#ccc'; c.beginPath(); c.arc(X(p.x), Y(p.y), 5, 0, 2 * Math.PI); c.fill(); c.fillStyle = css('--text-secondary'); c.font = '12px ' + css('--sans'); c.fillText(p.id[0].toUpperCase() + p.id.slice(1), X(p.x) + 8, Y(p.y) - 6); }
+    }
+    // histogram: share remaining by starting distance
+    {
+      const cvh = $('bHist'), c = cvh.getContext('2d'), w = cvh.width / DPR, h = cvh.height / DPR;
+      c.setTransform(DPR, 0, 0, DPR, 0, 0); c.fillStyle = css('--surface-1'); c.fillRect(0, 0, w, h);
+      const padL = 40, padR = 10, padT = 18, padB = 22, bw = 0.025, nb = Math.round((A_HI - A_LO) / bw);
+      const tot = new Array(nb).fill(0), alive = new Array(nb).fill(0);
+      for (let i = 0; i < sn.n; i++) { const b = Math.min(nb - 1, Math.floor((sn.a0[i] - A_LO) / bw)); tot[b]++; if (sn.reason[i] === 0) alive[b]++; }
+      const X = (a) => padL + ((a - A_LO) / (A_HI - A_LO)) * (w - padL - padR), Y = (f) => padT + (1 - f) * (h - padT - padB);
+      c.strokeStyle = css('--grid'); c.fillStyle = css('--text-muted'); c.font = '10px ' + css('--mono');
+      for (const f of [0, 0.5, 1]) { c.beginPath(); c.moveTo(padL, Y(f)); c.lineTo(w - padR, Y(f)); c.stroke(); axisText(c, f * 100 + '%', padL - 6, Y(f) + 3, 'right'); }
+      for (let a = 2.0; a <= 4.01; a += 0.5) axisText(c, a.toFixed(1), X(a), h - 7);
+      axisText(c, 'AU', w - padR, h - 7, 'right');
+      c.fillStyle = SERIES[0];
+      for (let b = 0; b < nb; b++) { if (!tot[b]) continue; const f = alive[b] / tot[b], x0 = X(A_LO + b * bw) + 0.5, x1 = X(A_LO + (b + 1) * bw) - 0.5; c.fillRect(x0, Y(f), Math.max(1, x1 - x0), Y(0) - Y(f)); }
+      btResonances(c, X, padT, h - padB);
+      cvh._bins = { tot, alive, X, padL, padR, w, bw, nb };
+    }
+    // scatter: max eccentricity vs starting distance
+    {
+      const cvs = $('bScatter'), c = cvs.getContext('2d'), w = cvs.width / DPR, h = cvs.height / DPR;
+      c.setTransform(DPR, 0, 0, DPR, 0, 0); c.fillStyle = css('--surface-1'); c.fillRect(0, 0, w, h);
+      const padL = 40, padR = 10, padT = 18, padB = 22, eMax = 0.6;
+      const X = (a) => padL + ((a - A_LO) / (A_HI - A_LO)) * (w - padL - padR), Y = (e) => padT + (1 - Math.min(e, eMax) / eMax) * (h - padT - padB);
+      c.strokeStyle = css('--grid'); c.fillStyle = css('--text-muted'); c.font = '10px ' + css('--mono');
+      for (const e of [0, 0.2, 0.4, 0.6]) { c.beginPath(); c.moveTo(padL, Y(e)); c.lineTo(w - padR, Y(e)); c.stroke(); axisText(c, e.toFixed(1), padL - 6, Y(e) + 3, 'right'); }
+      for (let a = 2.0; a <= 4.01; a += 0.5) axisText(c, a.toFixed(1), X(a), h - 7);
+      axisText(c, 'AU', w - padR, h - 7, 'right');
+      for (const pass of [0, 1]) {
+        c.fillStyle = SERIES[pass]; c.globalAlpha = pass ? 0.85 : 0.55;
+        for (let i = 0; i < sn.n; i++) { if ((sn.reason[i] !== 0) !== !!pass) continue; c.fillRect(X(sn.a0[i]) - 1, Y(sn.maxE[i]) - 1, 2, 2); }
+      }
+      c.globalAlpha = 1;
+      btResonances(c, X, padT, h - padB);
+      cvs._pts = { X, Y };
+    }
+  }
+  function btResonances(c, X, top, bottom) {
+    c.strokeStyle = css('--text-muted'); c.setLineDash([2, 3]); c.lineWidth = 1; c.fillStyle = css('--text-secondary'); c.font = '10px ' + css('--mono');
+    NB.KIRKWOOD.forEach((r, i) => { if (r.a < A_LO || r.a > A_HI) return; c.beginPath(); c.moveTo(X(r.a), top); c.lineTo(X(r.a), bottom); c.stroke(); axisText(c, r.label, X(r.a) + (r.label === '7:3' ? 10 : r.label === '5:2' ? -10 : 0), top - 5); });
+    c.setLineDash([]);
+  }
+  $('bHist').addEventListener('mousemove', (e) => {
+    const B = e.currentTarget._bins, tip = $('bHistTip'); if (!B) return;
+    const r = e.currentTarget.getBoundingClientRect(), mx = e.clientX - r.left;
+    const a = A_LO + ((mx - B.padL) / (B.w - B.padL - B.padR)) * (A_HI - A_LO), b = Math.floor((a - A_LO) / B.bw);
+    if (b < 0 || b >= B.nb || !B.tot[b]) { tip.style.display = 'none'; return; }
+    tip.innerHTML = `${(A_LO + b * B.bw).toFixed(3)} to ${(A_LO + (b + 1) * B.bw).toFixed(3)} AU<br>${B.alive[b]} of ${B.tot[b]} remain (${Math.round((100 * B.alive[b]) / B.tot[b])}%)`;
+    tip.style.display = 'block'; tip.style.left = Math.min(mx + 12, r.width - tip.offsetWidth - 4) + 'px'; tip.style.top = '8px';
+  });
+  $('bHist').addEventListener('mouseleave', () => { $('bHistTip').style.display = 'none'; });
+  $('bScatter').addEventListener('mousemove', (e) => {
+    const P = e.currentTarget._pts, sn = BT.snap, tip = $('bScatTip'); if (!P || !sn) return;
+    const r = e.currentTarget.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+    let best = -1, bd = 10;
+    for (let i = 0; i < sn.n; i++) { const d = Math.hypot(P.X(sn.a0[i]) - mx, P.Y(sn.maxE[i]) - my); if (d < bd) { bd = d; best = i; } }
+    if (best < 0) { tip.style.display = 'none'; return; }
+    const why = ['still in the belt', 'removed: crossed Mars', 'removed by Jupiter'][sn.reason[best]];
+    tip.innerHTML = `Started at ${sn.a0[best].toFixed(3)} AU<br>Highest e ${sn.maxE[best].toFixed(2)}<br>${why}${sn.reason[best] ? ' after ' + Math.round(sn.removedAt[best]).toLocaleString('en-US') + ' yr' : ''}`;
+    tip.style.display = 'block'; tip.style.left = Math.min(mx + 12, r.width - tip.offsetWidth - 4) + 'px'; tip.style.top = '8px';
+  });
+  $('bScatter').addEventListener('mouseleave', () => { $('bScatTip').style.display = 'none'; });
+
+  // ------------------------------------------------------------ launch windows
+  const PC = { data: null, busy: false };
+  const PC_SETUP = {
+    mars: { tofMin: 100, tofMax: 450, tofStep: 4, c3: [0, 10, 15, 20, 30, 40, 60], vinf: [0, 3, 4, 5, 6, 8, 10] },
+    venus: { tofMin: 80, tofMax: 260, tofStep: 3, c3: [0, 8, 12, 16, 25, 35, 50], vinf: [0, 3, 4, 5, 6, 8, 10] },
+    jupiter: { tofMin: 400, tofMax: 1400, tofStep: 10, c3: [0, 80, 90, 100, 120, 150, 200], vinf: [0, 6, 7, 8, 10, 12, 15] },
+  };
+  // Real missions that flew direct transfers, for checking the plot against history.
+  const MISSIONS = [
+    { to: 'mars', name: 'MAVEN', dep: [2013, 11, 18], arr: [2014, 9, 22] },
+    { to: 'mars', name: 'Mangalyaan', dep: [2013, 11, 5], arr: [2014, 9, 24] },
+    { to: 'mars', name: 'ExoMars TGO', dep: [2016, 3, 14], arr: [2016, 10, 19] },
+    { to: 'mars', name: 'InSight', dep: [2018, 5, 5], arr: [2018, 11, 26] },
+    { to: 'mars', name: 'Hope', dep: [2020, 7, 19], arr: [2021, 2, 9] },
+    { to: 'mars', name: 'Tianwen-1', dep: [2020, 7, 23], arr: [2021, 2, 10] },
+    { to: 'mars', name: 'Perseverance', dep: [2020, 7, 30], arr: [2021, 2, 18] },
+  ];
+  for (let y = 2012; y <= 2040; y++) { const o = document.createElement('option'); o.value = y; o.textContent = y; $('pcYear').appendChild(o); }
+  $('pcYear').value = '2026';
+  function computePorkchop() {
+    PC.busy = true; $('pcRun').disabled = true; $('pcStatus').textContent = 'Integrating planet positions and solving transfers…';
+    setTimeout(() => {
+      const to = $('pcTo').value, st = PC_SETUP[to], y = +$('pcYear').value, t0 = performance.now();
+      PC.data = NB.porkchop({ from: 'earth', to, depStart: calToJd(y, 1, 1), depDays: 730, depStep: 4, tofMin: st.tofMin, tofMax: st.tofMax, tofStep: st.tofStep });
+      PC.data.setup = st;
+      const cells = PC.data.nDep * PC.data.nTof;
+      $('pcStatus').textContent = `${cells.toLocaleString('en-US')} transfers in ${((performance.now() - t0) / 1000).toFixed(1)} s.`;
+      PC.busy = false; $('pcRun').disabled = false; pcDraw(); pcTiles();
+    }, 30);
+  }
+  $('pcRun').onclick = computePorkchop;
+  $('pcTo').onchange = computePorkchop; $('pcYear').onchange = computePorkchop;
+  $('pcShow').onchange = () => pcDraw();
+  function pcTiles() {
+    const b = PC.data && PC.data.best; if (!b) { $('pcTiles').innerHTML = ''; return; }
+    const tile = (lab, val, sub) => `<div class="tile"><div class="lab">${lab}</div><div class="val">${val}</div><div class="sub">${sub}</div></div>`;
+    $('pcTiles').innerHTML = tile('Best launch', NB.formatJd(b.dep), 'lowest launch energy') + tile('Launch energy', b.c3.toFixed(1), 'C3, km²/s²') +
+      tile('Flight time', b.tof + ' days', 'arrive ' + NB.formatJd(b.dep + b.tof)) + tile('Arrival speed', b.vinf.toFixed(2) + ' km/s', 'relative to ' + PC.data.to[0].toUpperCase() + PC.data.to.slice(1));
+  }
+  const pcv = $('pcCanvas');
+  function pcGeom(w, h) { const d = PC.data, padL = 64, padR = 12, padT = 12, padB = 30; return { padL, padR, padT, padB, cw: (w - padL - padR) / d.nDep, ch: (h - padT - padB) / d.nTof }; }
+  function pcDraw() {
+    if (S.page !== 'launch' || !pcv.width || !PC.data) return;
+    const d = PC.data, metric = $('pcShow').value, edges = d.setup[metric], vals = metric === 'c3' ? d.c3 : d.vinf;
+    const c = pcv.getContext('2d'), w = pcv.width / DPR, h = pcv.height / DPR, G = pcGeom(w, h);
+    c.setTransform(DPR, 0, 0, DPR, 0, 0); c.fillStyle = css('--surface-1'); c.fillRect(0, 0, w, h);
+    for (let i = 0; i < d.nDep; i++) for (let j = 0; j < d.nTof; j++) {
+      const v = vals[i * d.nTof + j]; if (!(v === v)) continue;
+      let band = -1; for (let q = 0; q < edges.length - 1; q++) if (v >= edges[q] && v < edges[q + 1]) band = q;
+      if (band < 0) continue;
+      c.fillStyle = RAMP[band];
+      c.fillRect(G.padL + i * G.cw, h - G.padB - (j + 1) * G.ch, Math.ceil(G.cw), Math.ceil(G.ch));
+    }
+    // axes
+    c.fillStyle = css('--text-muted'); c.font = '10px ' + css('--mono'); c.strokeStyle = css('--grid');
+    const mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const y0 = NB.jdToCalendar(d.depStart).year;
+    for (let m = 0; m <= 24; m += 3) {
+      const yy = y0 + Math.floor(m / 12), mm = (m % 12) + 1, jd = calToJd(yy, mm, 1), x = G.padL + ((jd - d.depStart) / d.depStep) * G.cw;
+      if (x > w - G.padR - 24) continue;
+      c.beginPath(); c.moveTo(x, h - G.padB); c.lineTo(x, h - G.padB + 4); c.stroke(); axisText(c, `${mon[mm - 1]} ${yy}`, x, h - G.padB + 15);
+    }
+    axisText(c, 'Departure date', w - G.padR, h - 4, 'right');
+    const tofSpan = d.tofStep * (d.nTof - 1), tStep = tofSpan > 600 ? 200 : 50;
+    for (let t = Math.ceil(d.tofMin / tStep) * tStep; t <= d.tofMin + tofSpan; t += tStep) {
+      const yv = h - G.padB - ((t - d.tofMin) / d.tofStep + 0.5) * G.ch; axisText(c, t + ' d', G.padL - 6, yv + 3, 'right');
+    }
+    c.save(); c.translate(11, G.padT + (h - G.padT - G.padB) / 2); c.rotate(-Math.PI / 2); axisText(c, 'Flight time', 0, 0); c.restore();
+    const placed = [];
+    const mark = (dep, tof, label, ring) => {
+      const x = G.padL + ((dep - d.depStart) / d.depStep + 0.5) * G.cw, y = h - G.padB - ((tof - d.tofMin) / d.tofStep + 0.5) * G.ch;
+      if (x < G.padL || x > w - G.padR || y < G.padT || y > h - G.padB) return;
+      c.strokeStyle = css('--bg'); c.lineWidth = 3; c.beginPath(); c.arc(x, y, ring, 0, 2 * Math.PI); c.stroke();
+      c.strokeStyle = css('--text-primary'); c.lineWidth = 1.5; c.beginPath(); c.arc(x, y, ring, 0, 2 * Math.PI); c.stroke();
+      c.font = '11px ' + css('--sans');
+      const tw = c.measureText(label).width, left = label === 'Lowest C3';
+      const lx = left ? x - ring - 6 - tw : x + ring + 4, box = [lx - 2, y - 8, lx + tw + 2, y + 6];
+      if (placed.some((q) => !(box[2] < q[0] || box[0] > q[2] || box[3] < q[1] || box[1] > q[3]))) return false;
+      placed.push(box);
+      c.lineWidth = 3; c.strokeStyle = css('--bg'); c.textAlign = 'left'; c.strokeText(label, lx, y + 4); c.fillStyle = css('--text-primary'); c.fillText(label, lx, y + 4);
+      return true;
+    };
+    if (d.best) mark(d.best.dep, d.best.tof, 'Lowest C3', 6);
+    const shown = [];
+    MISSIONS.filter((m) => m.to === d.to).forEach((m) => {
+      const dep = calToJd(...m.dep), arr = calToJd(...m.arr);
+      if (dep < d.depStart || dep > d.depStart + d.depStep * (d.nDep - 1)) return;
+      shown.push(`${m.name} (${NB.formatJd(dep)}, ${Math.round(arr - dep)} d)`);
+      mark(dep, arr - dep, m.name, 3);
+    });
+    $('pcMissions').textContent = shown.length ? 'Small rings are real missions that launched in this window: ' + shown.join(', ') + '.' : '';
+    $('pcLegend').innerHTML = `<span style="margin-right:6px">${metric === 'c3' ? 'C3 (km²/s²)' : 'Arrival speed (km/s)'}</span>` +
+      RAMP.map((col, q) => `<i style="background:${col}"></i><span style="margin:0 8px 0 3px">${edges[q]} to ${edges[q + 1]}</span>`).join('') + '<span>blank: higher, or no direct transfer</span>';
+  }
+  pcv.addEventListener('mousemove', (e) => {
+    const d = PC.data, tip = $('pcTip'); if (!d) return;
+    const r = pcv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, G = pcGeom(r.width, r.height);
+    const i = Math.floor((mx - G.padL) / G.cw), j = Math.floor((r.height - G.padB - my) / G.ch);
+    if (i < 0 || j < 0 || i >= d.nDep || j >= d.nTof) { tip.style.display = 'none'; return; }
+    const dep = d.depStart + i * d.depStep, tof = d.tofMin + j * d.tofStep, q = i * d.nTof + j;
+    tip.innerHTML = `Leave ${NB.formatJd(dep)}<br>Arrive ${NB.formatJd(dep + tof)} (${tof} d)<br>C3 ${d.c3[q] === d.c3[q] ? d.c3[q].toFixed(1) + ' km²/s²' : 'n/a'}<br>Arrival ${d.vinf[q] === d.vinf[q] ? d.vinf[q].toFixed(2) + ' km/s' : 'n/a'}`;
+    tip.style.display = 'block'; tip.style.left = Math.min(mx + 14, r.width - tip.offsetWidth - 4) + 'px'; tip.style.top = Math.max(4, my - 70) + 'px';
+  });
+  pcv.addEventListener('mouseleave', () => { $('pcTip').style.display = 'none'; });
+
+  function drawStep3() { lgDraw(); btDraw(); pcDraw(); }
+
+  // ------------------------------------------------------------ go
+  window.addEventListener('resize', resize);
+  loadPreset('solar');
+  btReset();
+  showPage((location.hash || '#sim').slice(1));
+  requestAnimationFrame(frame);
+  window.__lab = { S, D, V, P, NB, LG, BT, PC, showPage }; // handy for console poking
+})();
+</script>
+</body>
+</html>

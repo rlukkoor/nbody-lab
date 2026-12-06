@@ -1,0 +1,4 @@
+# Cloudflare Pages: always check for a newer copy before using a cached one
+# (unchanged files come back as a quick 304, so this costs almost nothing).
+/*
+  Cache-Control: no-cache
