@@ -6,7 +6,7 @@
 
 An N body ephemeris engine written from scratch in plain JavaScript, and an interactive lab that shows what it can do and proves it is right. The engine integrates the Solar System from JPL's own starting positions and is checked against JPL's ephemeris and against NASA's catalog of five thousand years of eclipses. It runs in the browser or in Node, with no dependencies and no build step.
 
-The same engine drives a family of visual atlases, listed at the bottom.
+The engine runs two of the atlases in a family of eight space sites, listed at the bottom.
 
 ## How accurate it is
 
@@ -75,22 +75,44 @@ and open http://localhost:8000. Pushes to `main` deploy to Cloudflare automatica
 
 ## The atlas family
 
-Four sites, all built on this engine and linked to each other.
+Eight sites, linked to each other through a shared Space atlases menu. The engine runs the lab, the Solar System Atlas and the Exoplanet Atlas; the others share data and deep links with them.
+
+### The engine
 
 **[N Body Lab](https://nbody-lab.lunar-lab.workers.dev/)**
 This repository: the engine's showroom and test bench, described above. The engine file here is the master copy the other sites use.
 
+### Our Solar System
+
 **[Solar System Atlas](https://solarsystem-atlas.pages.dev/)**
 The Sun, the 8 planets and their 456 moons, 5 dwarf planets, comets, centaurs, asteroids and Trojans, with the engine computing their positions from 1600 to 2400. Moon system close ups from Mercury to Pluto follow real spacecraft from JPL Horizons, and show the moons' shadows crossing Jupiter, Phobos's shadow on Mars and Pluto and Charon's mutual events. There are also views for sky events, launch windows, resonances, co-orbitals, tidal migration, seasons and "what if" scenarios, an eclipse view that explains why eclipses happen (playing each month and slowing down as the Moon crosses the shadow), and live data from NASA's Deep Space Network.
 
-**[Exoplanet Atlas](https://exoplanet-map.pages.dev/)**
-209 star systems and 342 planets, from TRAPPIST-1's resonant chain to circumbinary planets, pulsar planets and nested multiple stars like Castor, Algol, Mizar and Alcor, and Polaris. Each system has its orbits and habitable zone, plus lab pages run by the engine in the background: transit light curves, radial velocity, transit timing variations, long term stability, resonances and planetary lineups. 123 systems with measured orbital tilts open in 3D. Parameters come from published papers and the NASA Exoplanet Archive.
+**[Orbital Traffic](https://orbital-traffic.pages.dev/)**
+Every tracked satellite and the four big debris clouds (Fengyun-1C, Cosmos 2251, Iridium 33 and Cosmos 1408), live on a 3D globe and a flat map. Positions come from CelesTrak's published orbits, run through SGP4 in the browser. It predicts passes over your location, looks for close approaches to any object, tells each debris cloud's story, and shows the crowded orbital shells and seventy years of the catalog's history. Satellites the Solar System Atlas and the Mission Archive mention link straight to their live positions.
+
+**[Space Mission Archive](https://space-mission-archive.pages.dev/)**
+760 crewed and uncrewed missions, from Sputnik to Artemis and the ones still planned, each with its launch details, crew, a trajectory sketch and its patch where there is one. Beyond the catalog there are views of every astronaut and cosmonaut, launch vehicle family trees, a timeline, spacewalks, launch sites on a map, records, side by side comparisons and the connections between crews. Missions link into the Solar System Atlas and Orbital Traffic, and a link to the ISS or Tiangong opens whichever crew is aboard on that date.
 
 **[Eclipse Explorer](https://eclipse-explorer-d9w.pages.dev/)**
 Every solar and lunar eclipse from 2000 BC to AD 3000, nearly 24,000 of them, from NASA's Five Millennium Canon. A 3D globe turns under the Moon's shadow with day and night, drawing the path of totality and the partial zone from the canon's Besselian elements, with local times and coverage for any place on Earth. It also has famous eclipses by name, Saros, Exeligmos and Inex families, the Saros and Inex panorama, eclipse seasons and tetrads, and countdowns to the next eclipses visible from your location.
+
+### The stars
+
+**[Constellation Atlas](https://constellation-atlas.pages.dev/)**
+All 88 constellations the International Astronomical Union recognizes, with their official boundaries, stick figures, asterisms and brightest stars, on an equirectangular chart and polar stereographic charts of each hemisphere. There is also a Tonight's Sky chart and a catalog of every constellation and its stars. Stars with known planets link to the Exoplanet Atlas, and stars open in the Stellar Flythrough to fly to.
+
+**[Stellar Flythrough](https://stellar-flythrough.pages.dev/)**
+The solar neighborhood in 3D: 379,383 stars within 100 parsecs from Gaia's fourth data release (December 2026), drawn on the GPU. It starts at the Sun with the constellations exactly as the Constellation Atlas draws them, so as you fly away you watch them pull apart. You can fly to exoplanet hosts, orbit any star, and run time forward or back to see the stars drift.
+
+**[Exoplanet Atlas](https://exoplanet-map.pages.dev/)**
+209 star systems and 342 planets, from TRAPPIST-1's resonant chain to circumbinary planets, pulsar planets and nested multiple stars like Castor, Algol, Mizar and Alcor, and Polaris. Each system has its orbits and habitable zone, plus lab pages run by the engine in the background: transit light curves, radial velocity, transit timing variations, long term stability, resonances and planetary lineups. 123 systems with measured orbital tilts open in 3D. Parameters come from published papers and the NASA Exoplanet Archive.
 
 ## Data and credits
 
 - Positions: JPL DE421 (initial state at J2000 and the reference ephemeris, 1900 to 2100)
 - Eclipses: Fred Espenak and Jean Meeus, *Five Millennium Canon of Solar Eclipses* and *Five Millennium Catalog of Lunar Eclipses*. Eclipse Predictions by Fred Espenak, NASA's GSFC
 - Planet mean elements: E. M. Standish, JPL
+- Spacecraft paths and Saturn's moons in the Solar System Atlas: JPL Horizons
+- Satellites in Orbital Traffic: CelesTrak's orbital elements, propagated with satellite.js (SGP4)
+- Stars in the Stellar Flythrough: ESA/Gaia/DPAC, Gaia Data Release 4
+- Constellation boundaries: the International Astronomical Union
