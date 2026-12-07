@@ -110,7 +110,7 @@ The solar neighborhood in 3D: 379,383 stars within 100 parsecs from Gaia's fourt
 ### Beyond the Milky Way
 
 **[Galaxy Neighborhood](https://galaxy-neighborhood.pages.dev/)**
-Every galaxy within about 100 million light-years, 8,709 of them, in 3D with the best distance known for each. It opens on a model of the Milky Way with the Stellar Flythrough's 100 parsec bubble marked around the Sun, then zooms out in steps through the Local Group, the nearby groups and the Virgo Cluster. Galaxies are colored by type or by group, and the famous ones link to their Deep Sky cards in the Constellation Atlas.
+Every galaxy within about 100 million light-years, 8,709 of them, in 3D with the best distance known for each. It opens on a model of the Milky Way with the Stellar Flythrough's 100 parsec bubble marked around the Sun, then zooms out in steps through the Local Group, the nearby groups and the Virgo Cluster. Galaxies are colored by type or by group, and the famous ones link to their Deep Sky cards in the Constellation Atlas. Search for a star, a constellation or a cluster and it shows where that sits in the Milky Way relative to the Sun (constellations as 3D stick figures), and a time bar plays the Sun's orbit around the galaxy, from its birth 4.6 billion years ago to a billion years ahead.
 
 ## Data and credits
 
