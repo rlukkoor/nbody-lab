@@ -6,7 +6,7 @@
 
 An N body ephemeris engine written from scratch in plain JavaScript, and an interactive lab that shows what it can do and proves it is right. The engine integrates the Solar System from JPL's own starting positions and is checked against JPL's ephemeris and against NASA's catalog of five thousand years of eclipses. It runs in the browser or in Node, with no dependencies and no build step.
 
-The engine runs two of the atlases in a family of eight space sites, listed at the bottom.
+The engine runs two of the atlases in a family of nine space sites, listed at the bottom.
 
 ## How accurate it is
 
@@ -75,7 +75,7 @@ and open http://localhost:8000. Pushes to `main` deploy to Cloudflare automatica
 
 ## The atlas family
 
-Eight sites, linked to each other through a shared Space atlases menu. The engine runs the lab, the Solar System Atlas and the Exoplanet Atlas; the others share data and deep links with them.
+Nine sites, linked to each other through a shared Space atlases menu. The engine runs the lab, the Solar System Atlas and the Exoplanet Atlas; the others share data and deep links with them.
 
 ### The engine
 
@@ -99,13 +99,18 @@ Every solar and lunar eclipse from 2000 BC to AD 3000, nearly 24,000 of them, fr
 ### The stars
 
 **[Constellation Atlas](https://constellation-atlas.pages.dev/)**
-All 88 constellations the International Astronomical Union recognizes, with their official boundaries, stick figures, asterisms and brightest stars, on an equirectangular chart and polar stereographic charts of each hemisphere. There is also a Tonight's Sky chart and a catalog of every constellation and its stars. Stars with known planets link to the Exoplanet Atlas, and stars open in the Stellar Flythrough to fly to.
+All 88 constellations the International Astronomical Union recognizes, with their official boundaries, stick figures, asterisms and brightest stars, on an equirectangular chart and polar stereographic charts of each hemisphere. There is also a Tonight's Sky chart, a catalog of every constellation and its stars, and a Deep Sky guide to all 110 Messier and 109 Caldwell objects: each card gives its distance, true size and what you'd see by eye, in binoculars and in small and large telescopes, and the list sorts and filters by type, brightness and what's up right now. Stars with known planets link to the Exoplanet Atlas, and stars open in the Stellar Flythrough to fly to.
 
 **[Stellar Flythrough](https://stellar-flythrough.pages.dev/)**
 The solar neighborhood in 3D: 379,383 stars within 100 parsecs from Gaia's fourth data release (December 2026), drawn on the GPU. It starts at the Sun with the constellations exactly as the Constellation Atlas draws them, so as you fly away you watch them pull apart. You can fly to exoplanet hosts, orbit any star, and run time forward or back to see the stars drift.
 
 **[Exoplanet Atlas](https://exoplanet-map.pages.dev/)**
 209 star systems and 342 planets, from TRAPPIST-1's resonant chain to circumbinary planets, pulsar planets and nested multiple stars like Castor, Algol, Mizar and Alcor, and Polaris. Each system has its orbits and habitable zone, plus lab pages run by the engine in the background: transit light curves, radial velocity, transit timing variations, long term stability, resonances and planetary lineups. 123 systems with measured orbital tilts open in 3D. Parameters come from published papers and the NASA Exoplanet Archive.
+
+### Beyond the Milky Way
+
+**[Galaxy Neighborhood](https://galaxy-neighborhood.pages.dev/)**
+Every galaxy within about 100 million light-years, 8,709 of them, in 3D with the best distance known for each. It opens on a model of the Milky Way with the Stellar Flythrough's 100 parsec bubble marked around the Sun, then zooms out in steps through the Local Group, the nearby groups and the Virgo Cluster. Galaxies are colored by type or by group, and the famous ones link to their Deep Sky cards in the Constellation Atlas.
 
 ## Data and credits
 
@@ -116,3 +121,5 @@ The solar neighborhood in 3D: 379,383 stars within 100 parsecs from Gaia's fourt
 - Satellites in Orbital Traffic: CelesTrak's orbital elements, propagated with satellite.js (SGP4)
 - Stars in the Stellar Flythrough: ESA/Gaia/DPAC, Gaia Data Release 4
 - Constellation boundaries: the International Astronomical Union
+- Deep sky objects: OpenNGC (Mattia Verga), with Messier and Caldwell distances from Wikipedia's lists
+- Galaxies: the 50 Mpc Galaxy Catalog (Ohlson et al. 2024) and the Updated Nearby Galaxy Catalog (Karachentsev et al. 2013)
