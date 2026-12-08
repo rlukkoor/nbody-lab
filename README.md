@@ -6,7 +6,7 @@
 
 An N body ephemeris engine written from scratch in plain JavaScript, and an interactive lab that shows what it can do and proves it is right. The engine integrates the Solar System from JPL's own starting positions and is checked against JPL's ephemeris and against NASA's catalog of five thousand years of eclipses. It runs in the browser or in Node, with no dependencies and no build step.
 
-The engine runs two of the atlases in a family of nine space sites, listed at the bottom.
+The engine runs two of the atlases in a family of ten space sites, listed at the bottom.
 
 ## How it fits together
 
@@ -85,7 +85,7 @@ and open http://localhost:8000. Pushes to `main` deploy to Cloudflare automatica
 
 ## The atlas family
 
-Nine sites, linked to each other through a shared Space atlases menu. The engine runs the lab, the Solar System Atlas and the Exoplanet Atlas; the others share data and deep links with them.
+Ten sites, linked to each other through a shared Space atlases menu. The engine runs the lab, the Solar System Atlas and the Exoplanet Atlas; the others share data and deep links with them.
 
 ### The engine
 
@@ -117,6 +117,9 @@ The solar neighborhood in 3D: 379,383 stars within 100 parsecs from Gaia's fourt
 **[Exoplanet Atlas](https://exoplanet-map.pages.dev/)**
 209 star systems and 342 planets, from TRAPPIST-1's resonant chain to circumbinary planets, pulsar planets and nested multiple stars like Castor, Algol, Mizar and Alcor, and Polaris. Each system has its orbits and habitable zone, plus lab pages run by the engine in the background: transit light curves, radial velocity, transit timing variations, long term stability, resonances and planetary lineups. 123 systems with measured orbital tilts open in 3D. Parameters come from published papers and the NASA Exoplanet Archive.
 
+**[Life of Stars](https://life-of-stars.pages.dev/)**
+An interactive Hertzsprung Russell diagram. Pick a mass from 0.1 to 100 suns (and how metal rich the star is) and watch it age: along the main sequence, out to the giant branches, and down to a white dwarf, or off the diagram as a neutron star or black hole. Each phase lists how long it lasts, and the page says how the star ends and how much gas it gives back. The tracks are worked out in the browser by SSE, the single star evolution formulae of Hurley, Pols and Tout, ported to JavaScript and checked against AMUSE. The Constellation Atlas's 2,755 stars with known distances sit on the diagram, placed by spectral type, color and true brightness (Betelgeuse, Sirius B and Eta Carinae included); click one to see the mass and age of the model star closest to it and evolve a star like it. A size comparison sets any two stars side by side, the Sun by default, with planets' orbits around the giants and a magnified view of white dwarfs, neutron stars and black holes.
+
 ### Beyond the Milky Way
 
 **[Galaxy Neighborhood](https://galaxy-neighborhood.pages.dev/)**
@@ -132,4 +135,5 @@ Every galaxy within about 100 million light-years, 8,709 of them, in 3D with the
 - Stars in the Stellar Flythrough: ESA/Gaia/DPAC, Gaia Data Release 4
 - Constellation boundaries: the International Astronomical Union
 - Deep sky objects: OpenNGC (Mattia Verga), with Messier and Caldwell distances from Wikipedia's lists
+- Stellar evolution in Life of Stars: SSE, Hurley, Pols & Tout (2000, MNRAS 315, 543), from Jarrod Hurley's Fortran as distributed with AMUSE; bolometric corrections from Torres (2010) and Pecaut & Mamajek (2013); white dwarf values for Sirius B and Procyon B from Joyce et al. (2018) and Bond et al. (2015)
 - Galaxies: the 50 Mpc Galaxy Catalog (Ohlson et al. 2024) and the Updated Nearby Galaxy Catalog (Karachentsev et al. 2013); galaxy motions from the Local Volume Database (Pace 2024); star cluster distances from the Unified Cluster Catalogue (Perren et al. 2023)
