@@ -8,6 +8,16 @@ An N body ephemeris engine written from scratch in plain JavaScript, and an inte
 
 The engine runs two of the atlases in a family of nine space sites, listed at the bottom.
 
+## How it fits together
+
+![Architecture](docs/architecture.svg)
+
+The engine is one file, `nbody.js`, and this repository holds the master copy. It starts the Solar System from JPL's DE421 positions at J2000 and integrates forward and back from there; comets, asteroids, spacecraft and exoplanet systems go in the same way, from their measured orbits.
+
+The atlases never block on it. Each runs the engine in a background worker through a small service file: `nbody-atlas.js` fits the planets with Chebyshev polynomials (the way JPL packages its own ephemerides) and moves comets and asteroids as test particles, `nbody-spacecraft.js` rebuilds real spacecraft trajectories, and `nbody-exo.js` does the exoplanet work. `sync-engine.sh` copies `nbody.js` from here into each site that runs it, so every copy is the same version.
+
+The Eclipse Explorer is the odd one out: it doesn't run the engine at all. It shows NASA's Five Millennium Canon as it is, and that same canon is what the engine is checked against. The eclipse check finds every eclipse from 1600 to 2400 with the engine's own Sun, Earth and Moon and compares the times and geometry, on every push. So the Explorer is the record, and the badge at the top says how well the engine reproduces it.
+
 ## How accurate it is
 
 Two independent checks, both run from JPL's DE421 state at J2000:

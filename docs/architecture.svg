@@ -1,0 +1,182 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 800" width="1240" height="800" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#57606a"/></marker>
+    <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#1757ac"/></marker>
+    <marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#c4501a"/></marker>
+    <marker id="ap" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#8250df"/></marker>
+    <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#1a7f37"/></marker>
+    <style>
+      .box { fill: #fff; stroke: #d0d7de; stroke-width: 1.2 }
+      .t { font-size: 15px; font-weight: 650; fill: #1f2328 }
+      .s { font-size: 12.5px; fill: #57606a }
+      .m { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; fill: #1f2328; white-space: pre }
+      .h { font-size: 12px; font-weight: 700; letter-spacing: .08em; fill: #8c959f }
+      .ln { stroke: #57606a; stroke-width: 1.6; fill: none; marker-end: url(#a) }
+      .chk { stroke: #57606a; stroke-width: 1.6; fill: none; stroke-dasharray: 5 4; marker-end: url(#a) }
+      .lb { font-size: 11.5px; fill: #57606a }
+    </style>
+  </defs>
+  <rect width="1240" height="800" rx="14" fill="#ffffff"/>
+
+  <!-- column headers -->
+  <text class="h" x="40" y="42">SOURCES</text>
+  <text class="h" x="300" y="42">THE ENGINE (sites/nbody-lab, IN GIT)</text>
+  <text class="h" x="620" y="42">IN A BACKGROUND WORKER</text>
+  <text class="h" x="930" y="42">THE SITES</text>
+  <line x1="40" y1="52" x2="1200" y2="52" stroke="#eaeef2"/>
+
+  <!-- ===== sources ===== -->
+  <rect class="box" x="40" y="72" width="220" height="112" rx="10"/>
+  <text class="t" x="56" y="98">JPL DE421</text>
+  <text class="s" x="56" y="120">Positions and velocities of the</text>
+  <text class="s" x="56" y="137">Sun, planets, Pluto and the Moon</text>
+  <text class="s" x="56" y="154">at J2000, plus their paths 1900</text>
+  <text class="s" x="56" y="171">to 2100 for the JPL check</text>
+
+  <rect class="box" x="40" y="200" width="220" height="128" rx="10"/>
+  <text class="t" x="56" y="226">JPL small bodies, Horizons</text>
+  <text class="s" x="56" y="248">Comet and asteroid orbits</text>
+  <text class="s" x="56" y="272">Spacecraft launches, flybys</text>
+  <text class="s" x="56" y="289">and NASA trajectory points,</text>
+  <text class="s" x="56" y="306">fetched by engine/tools/</text>
+
+  <rect class="box" x="40" y="344" width="220" height="112" rx="10"/>
+  <text class="t" x="56" y="370">Exoplanet measurements</text>
+  <text class="s" x="56" y="392">Published orbits, masses and</text>
+  <text class="s" x="56" y="409">sky orientations, gathered in</text>
+  <text class="m" x="56" y="434">systems.json</text>
+
+  <rect class="box" x="40" y="566" width="220" height="140" rx="10"/>
+  <text class="t" x="56" y="592">Five Millennium Canon</text>
+  <text class="s" x="56" y="612">NASA, Espenak and Meeus</text>
+  <text class="s" x="56" y="636">Every solar and lunar eclipse</text>
+  <text class="s" x="56" y="653">from 2000 BC to AD 3000,</text>
+  <text class="s" x="56" y="670">about 24,000 of them, with</text>
+  <text class="s" x="56" y="687">times and geometry</text>
+
+  <!-- ===== the engine ===== -->
+  <rect class="box" x="300" y="72" width="280" height="384" rx="10" stroke="#1757ac" stroke-width="1.8"/>
+  <text class="t" x="316" y="98">nbody.js</text>
+  <text class="s" x="316" y="117" fill="#1757ac">one file, no dependencies, v1.0.0</text>
+  <text class="s" x="316" y="141">Browser (window.NBody) or Node</text>
+  <text class="h" x="316" y="170">INTEGRATORS</text>
+  <text class="m" x="316" y="188">rk4 · leapfrog · Yoshida 4</text>
+  <text class="m" x="316" y="205">dopri5 (adaptive)</text>
+  <text class="h" x="316" y="234">PHYSICS</text>
+  <text class="m" x="316" y="252">every pair of bodies pulls</text>
+  <text class="m" x="316" y="269">relativity (the Sun)</text>
+  <text class="m" x="316" y="286">Earth's J2 on the Moon</text>
+  <text class="m" x="316" y="303">tides slowing the Moon</text>
+  <text class="h" x="316" y="332">TOOLS</text>
+  <text class="m" x="316" y="350">Kepler · Lambert · flybys</text>
+  <text class="m" x="316" y="367">test particles · Chebyshev</text>
+  <text class="m" x="316" y="384">sky events · resonances</text>
+  <text class="m" x="316" y="401">transit timing · RV curves</text>
+  <text class="m" x="316" y="418">stability · 3 body problem</text>
+  <text class="s" x="316" y="442">AU, days, ecliptic J2000</text>
+
+  <rect x="300" y="476" width="280" height="70" rx="10" fill="#f6f8fa" stroke="#d0d7de"/>
+  <text class="t" x="316" y="501">sync-engine.sh</text>
+  <text class="s" x="316" y="521">Copies nbody.js into each site that</text>
+  <text class="s" x="316" y="538">runs it, and into engine/ for the tests</text>
+
+  <rect class="box" x="300" y="566" width="280" height="140" rx="10" stroke="#1a7f37" stroke-width="1.6"/>
+  <text class="t" x="316" y="592">Eclipse check</text>
+  <text class="m" x="316" y="612">tests/eclipses.test.js</text>
+  <text class="s" x="316" y="636">Finds all 3,883 eclipses from 1600</text>
+  <text class="s" x="316" y="653">to 2400 with the engine's own Sun,</text>
+  <text class="s" x="316" y="670">Earth and Moon. Median 3 minutes off.</text>
+  <text class="s" x="316" y="694">GitHub runs it on every push</text>
+
+  <!-- ===== workers ===== -->
+  <rect class="box" x="620" y="72" width="270" height="130" rx="10"/>
+  <text class="t" x="636" y="98">nbody-atlas.js</text>
+  <text class="s" x="636" y="120">Integrates the Solar System from</text>
+  <text class="s" x="636" y="137">J2000 both ways and fits it with</text>
+  <text class="s" x="636" y="154">Chebyshev polynomials, like JPL.</text>
+  <text class="s" x="636" y="171">Comets and asteroids follow as test</text>
+  <text class="s" x="636" y="188">particles. Kept in IndexedDB.</text>
+
+  <rect class="box" x="620" y="218" width="270" height="110" rx="10"/>
+  <text class="t" x="636" y="244">nbody-spacecraft.js</text>
+  <text class="s" x="636" y="266">Voyagers, New Horizons, Galileo,</text>
+  <text class="s" x="636" y="283">Cassini and Juno, rebuilt leg by leg</text>
+  <text class="s" x="636" y="300">with Lambert's problem between</text>
+  <text class="s" x="636" y="317">their real flybys</text>
+
+  <rect class="box" x="620" y="344" width="270" height="112" rx="10"/>
+  <text class="t" x="636" y="370">nbody-exo.js</text>
+  <text class="s" x="636" y="392">Radial velocity curves, transit</text>
+  <text class="s" x="636" y="409">timing and fits, stability tests,</text>
+  <text class="s" x="636" y="426">resonances, and the 3D geometry</text>
+  <text class="s" x="636" y="443">of orbits tilted on the sky</text>
+
+  <!-- ===== sites ===== -->
+  <rect class="box" x="930" y="72" width="270" height="256" rx="10" stroke="#c4501a" stroke-width="1.8"/>
+  <text class="t" x="946" y="98">Solar System Atlas</text>
+  <text class="s" x="946" y="117" fill="#c4501a">solarsystem-atlas.pages.dev</text>
+  <text class="s" x="946" y="144">Planets, Pluto and the Moon where</text>
+  <text class="s" x="946" y="161">the engine puts them, 1900 to 2100</text>
+  <text class="s" x="946" y="185">Comets and asteroids pulled off</text>
+  <text class="s" x="946" y="202">course by Jupiter and Earth</text>
+  <text class="s" x="946" y="226">Real spacecraft trajectories</text>
+  <text class="s" x="946" y="250">Sky events and launch windows</text>
+  <text class="s" x="946" y="267">from the engine's own tools</text>
+  <text class="s" x="946" y="291">Eclipses tab: the canon itself</text>
+  <text class="m" x="946" y="311">eclipse-index.json</text>
+
+  <rect class="box" x="930" y="344" width="270" height="112" rx="10" stroke="#8250df" stroke-width="1.8"/>
+  <text class="t" x="946" y="370">Exoplanet Atlas</text>
+  <text class="s" x="946" y="389" fill="#8250df">exoplanet-map.pages.dev</text>
+  <text class="s" x="946" y="413">Real systems run as N bodies, so</text>
+  <text class="s" x="946" y="430">planets tug each other and transit</text>
+  <text class="s" x="946" y="447">times shift as they really do</text>
+
+  <rect class="box" x="930" y="476" width="270" height="70" rx="10" stroke="#1757ac" stroke-width="1.8"/>
+  <text class="t" x="946" y="499">N Body Lab</text>
+  <text class="s" x="946" y="517" fill="#1757ac">nbody-lab.lunar-lab.workers.dev</text>
+  <text class="s" x="946" y="537">Simulator, JPL check, orbits, launches</text>
+
+  <rect class="box" x="930" y="566" width="270" height="140" rx="10" stroke="#1a7f37" stroke-width="1.8"/>
+  <text class="t" x="946" y="592">Eclipse Explorer</text>
+  <text class="s" x="946" y="611" fill="#1a7f37">eclipse-explorer-d9w.pages.dev</text>
+  <text class="s" x="946" y="635">Every eclipse 2000 BC to AD 3000,</text>
+  <text class="s" x="946" y="652">straight from the canon. It doesn't</text>
+  <text class="s" x="946" y="669">run the engine: it shows the same</text>
+  <text class="s" x="946" y="686">record the engine is checked against.</text>
+
+  <!-- ===== arrows: sources into the engine ===== -->
+  <path class="ln" d="M260,128 H294"/>
+  <text class="lb" x="264" y="120">start</text>
+  <path class="ln" d="M260,264 H294"/>
+  <path class="ln" d="M260,400 H294"/>
+
+  <!-- the engine into the workers and the lab -->
+  <path class="ln" d="M580,137 H614" style="stroke:#1757ac; marker-end:url(#ab)"/>
+  <path class="ln" d="M580,273 H614" style="stroke:#1757ac; marker-end:url(#ab)"/>
+  <path class="ln" d="M580,400 H614" style="stroke:#1757ac; marker-end:url(#ab)"/>
+  <path class="ln" d="M580,436 H600 V511 H924" style="stroke:#1757ac; marker-end:url(#ab)"/>
+  <text class="lb" x="640" y="503" fill="#1757ac">runs it directly (the master copy)</text>
+  <path class="ln" d="M440,456 V470"/>
+
+  <!-- the workers into the sites -->
+  <path class="ln" d="M890,137 H924" style="stroke:#c4501a; marker-end:url(#ao)"/>
+  <path class="ln" d="M890,273 H924" style="stroke:#c4501a; marker-end:url(#ao)"/>
+  <path class="ln" d="M890,400 H924" style="stroke:#8250df; marker-end:url(#ap)"/>
+
+  <!-- the canon: the check, and two sites that show it -->
+  <path class="chk" d="M260,636 H294"/>
+  <text class="lb" x="262" y="628">checks</text>
+  <path class="ln" d="M150,706 V740 H1065 V712" style="stroke:#1a7f37; marker-end:url(#ag)"/>
+  <text class="lb" x="560" y="733" fill="#1a7f37">solar.json, lunar.json (the Solar System Atlas keeps the same eclipses in eclipse-index.json)</text>
+  <path class="chk" d="M580,660 H900 V541 H924" style="stroke:#1a7f37; marker-end:url(#ag)"/>
+  <text class="lb" x="640" y="653" fill="#1a7f37">badge on the README</text>
+
+  <!-- legend -->
+  <line x1="40" y1="760" x2="1200" y2="760" stroke="#eaeef2"/>
+  <path class="ln" d="M40,780 H76"/>
+  <text class="lb" x="84" y="784">runs or loads</text>
+  <path class="chk" d="M190,780 H226"/>
+  <text class="lb" x="234" y="784">checked against, or reports to</text>
+  <text class="lb" x="460" y="784">Every site is static files on Cloudflare. The engine runs in your browser, in background workers, so pages stay responsive.</text>
+</svg>
