@@ -85,7 +85,7 @@ and open http://localhost:8000. Pushes to `main` deploy to Cloudflare automatica
 
 ## The atlas family
 
-Twelve sites, linked to each other through a shared Space atlases menu. The engine runs the lab, the Solar System Atlas and the Exoplanet Atlas; the others share data and deep links with them.
+Thirteen sites, linked to each other through a shared Space atlases menu. The engine runs the lab, the Solar System Atlas and the Exoplanet Atlas; the others share data and deep links with them.
 
 ### The engine
 
@@ -111,6 +111,9 @@ The route of every rover on Mars, from Sojourner to Perseverance and Zhurong, so
 
 **[Moon Rover Traverse Map](https://moon-rovers.pages.dev/)**
 The routes of every rover and moon buggy on the Moon: Lunokhod 1 and 2, the Apollo 15, 16 and 17 Lunar Roving Vehicles, Yutu, Yutu-2 and Pragyan, mapped from the tracks LRO's camera found. A 3D globe (LRO's pictures or LOLA elevation) shows every landing site from Luna 9 to Blue Ghost 1, and each route plays back by distance driven, the Apollo ones split into their three drives with their geology stations named. Near the routes the ground is drawn from LRO's Narrow Angle Camera mosaics, down to half a meter a pixel.
+
+**[Planetary Nomenclature Atlas](https://planetary-nomenclature.pages.dev/)**
+Every name the IAU has approved on the Moon, Mars, Mercury, Venus, Ceres, Vesta, Pluto, Charon and the moons of Mars, Jupiter, Saturn, Uranus and Neptune, from the Gazetteer of Planetary Nomenclature, on a 3D globe of each world. Search by name or by who or what a feature is named after: each origin is read for its namesake's culture or nation, field and kind (a person, a myth, a place, a word), so "Babylonian" finds Ganymede's gods and heroes and "poet" finds Mercury's writers. A Themes view lists each world's naming rules, and a Numbers view compares the worlds: what their names honor, which cultures, how many women (all of Venus, almost), and when the names were approved. Features near a rover's route link to the rover maps.
 
 ### The stars
 
@@ -144,4 +147,5 @@ Every galaxy within about 100 million light-years, 8,709 of them, in 3D with the
 - Stellar evolution in Life of Stars: SSE, Hurley, Pols & Tout (2000, MNRAS 315, 543), from Jarrod Hurley's Fortran as distributed with AMUSE; bolometric corrections from Torres (2010) and Pecaut & Mamajek (2013); white dwarf values for Sirius B and Procyon B from Joyce et al. (2018) and Bond et al. (2015)
 - Mars rover routes: NASA/JPL-Caltech MMGIS waypoints (Curiosity, Perseverance), the PDS Geosciences Node's MER Analyst's Notebook (Spirit, Opportunity), Mars Pathfinder rover uplink logs in the PDS (Sojourner), and Ding et al. (2022, Nature Geoscience 15, 171) for Zhurong; imagery from NASA Mars Trek (Viking, MOLA) and Esri's OnMars services (CTX, HiRISE)
 - Moon rover routes: NASA/GSFC/Arizona State University (LROC) traverse maps; the Apollo stations, and Yutu's and Pragyan's routes digitized from Wan et al. (2014) and Vadawale et al. (2024), from the Orrery project (MIT); imagery from NASA Moon Trek (LRO WAC, LOLA) and the LROC NAC controlled mosaics (Klem et al. 2014)
+- Planetary names: the IAU Working Group for Planetary System Nomenclature's Gazetteer of Planetary Nomenclature (USGS Astrogeology Science Center); globes from NASA Moon Trek and Mars Trek and USGS Astrogeology's planetary map server (MESSENGER, Magellan, Galileo, Voyager, Cassini, Dawn, New Horizons and Viking mosaics)
 - Galaxies: the 50 Mpc Galaxy Catalog (Ohlson et al. 2024) and the Updated Nearby Galaxy Catalog (Karachentsev et al. 2013); galaxy motions from the Local Volume Database (Pace 2024); star cluster distances from the Unified Cluster Catalogue (Perren et al. 2023)
