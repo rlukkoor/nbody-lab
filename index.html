@@ -5,24 +5,29 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>N Body Lab</title>
 <meta name="description" content="N Body Ephemeris Engine lab: integrate the Solar System and TRAPPIST-1, compare integrators, and watch where Kepler orbits go wrong.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
   :root {
     color-scheme: dark;
-    --bg: #0c0d11;
-    --surface-1: #14161b;
-    --surface-2: #1b1e25;
-    --border: #2a2e37;
-    --text-primary: #ecebe7;
-    --text-secondary: #b4b3ac;
-    --text-muted: #7f7e78;
-    --accent: #3987e5;
-    --grid: #262a33;
-    --series-1: #3987e5;
-    --series-2: #d95926;
-    --series-3: #199e70;
-    --series-4: #c98500;
-    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    /* a lab instrument: dark teal-gray panels, teal for what's live, amber for what to watch */
+    --bg: #090d0f;
+    --surface-1: #0f1518;
+    --surface-2: #152024;
+    --border: #22302f;
+    --text-primary: #e4ece8;
+    --text-secondary: #a8b8b2;
+    --text-muted: #74877f;
+    --accent: #3fbfae;
+    --amber: #e3a94b;
+    --grid: #182326;
+    --series-1: #3fbfae;
+    --series-2: #e3a94b;
+    --series-3: #e2725b;
+    --series-4: #9a8cf2;
+    --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
@@ -136,14 +141,66 @@
     #viewWrap { height: 62vh; border-right: 0; border-bottom: 1px solid var(--border); }
     .duelgrid { grid-template-columns: 1fr; }
   }
+
+  /* ===== Redesign (Dec 2026): a lab instrument. Mono name and a serial plate up top, teal for what's live,
+     amber for what to watch, custom controls. Later rules here win. ===== */
+  html, body { font-family: var(--sans); }
+  header { gap: 14px; padding: 10px 16px; background: linear-gradient(180deg, #0f1719, #0c1214); }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  header h1 { font-family: var(--mono); font-size: 15px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+  .plate { display: inline-flex; align-items: stretch; font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em;
+    border: 1px solid #2c3d3a; border-radius: 4px; overflow: hidden; color: var(--text-primary); }
+  .plate b { font-weight: 500; color: #071411; background: var(--accent); padding: 3px 6px; }
+  .plate b + span, .plate span + b { }
+  .plate > span { padding: 3px 8px; background: #0b1214; }
+  .plate b:nth-of-type(2) { background: var(--amber); }
+
+  nav.tabs { background: #0c1214; }
+  nav.tabs button { font-family: var(--mono); font-size: 12.5px; letter-spacing: 0.02em; }
+  nav.tabs button:hover { color: var(--text-primary); }
+  nav.tabs button.on { border-bottom-color: var(--accent); }
+  nav.tabs button:focus-visible, .btn:focus-visible, .seg button:focus-visible, .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  aside { background: linear-gradient(180deg, #0f1518, #0c1113); }
+  h2 { font-family: var(--mono); font-size: 11px; letter-spacing: 0.16em; color: var(--accent); }
+  #duel h2, .wide h2 { font-family: var(--sans); }
+
+  /* controls */
+  .row select, .row input[type=number] { border-radius: 4px; border-color: #26363a; background-color: #121c1f; font-family: var(--mono); font-size: 12.5px; }
+  .row select { appearance: none; -webkit-appearance: none; padding-right: 26px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%233fbfae' stroke-width='1.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 9px center; }
+  .row select:hover, .row input[type=number]:hover { border-color: #35504b; }
+  .row select:focus, .row input[type=number]:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(63,191,174,0.18); }
+  .btn { border-radius: 4px; background: #121c1f; border-color: #26363a; font-family: var(--mono); font-size: 12.5px; letter-spacing: 0.03em; }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #062420; font-weight: 700; }
+  .btn.primary:hover { background: #57d3c2; }
+  .seg { border-radius: 4px; border-color: #26363a; }
+  .seg button { font-family: var(--mono); font-size: 12px; }
+  .seg button.on { background: rgba(63,191,174,0.14); color: var(--text-primary); box-shadow: inset 0 -2px 0 var(--accent); }
+  .viewbar .seg { background: rgba(12,18,20,0.88); }
+  .chip { border-radius: 4px; font-family: var(--mono); }
+  dl.stats dd { color: var(--text-primary); }
+  .tile { border-radius: 6px; background: linear-gradient(180deg, #111a1d, #0e1517); }
+  .tile .val { color: var(--accent); }
+  .progress > div { background: linear-gradient(90deg, var(--accent), var(--amber)); }
+  .chart canvas { border-radius: 4px; border: 1px solid #1c2a2c; }
+  .overlay .date { font-family: var(--mono); letter-spacing: 0.02em; }
+  .overlay .sub { color: var(--amber); }
+  input[type=range] { accent-color: var(--accent); }
+  @media (prefers-reduced-motion: reduce) { .progress > div { transition: none; } }
 </style>
 <!-- the links among all the space sites (one shared copy, kept in the Solar System Atlas) -->
 <script src="https://solarsystem-atlas.pages.dev/site-links.js"></script>
 </head>
 <body>
 <header>
-  <h1>N Body Lab</h1>
-  <span class="ver" id="ver"></span>
+  <div class="brand">
+    <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.6" fill="#e3a94b"/><ellipse cx="12" cy="12" rx="10.5" ry="5" fill="none" stroke="#3fbfae" stroke-width="1.2" transform="rotate(-24 12 12)"/><ellipse cx="12" cy="12" rx="7" ry="3.2" fill="none" stroke="#3fbfae" stroke-width="1" opacity="0.6" transform="rotate(38 12 12)"/><circle cx="21.3" cy="8.4" r="1.4" fill="#e4ece8"/></svg>
+    <h1>N Body Lab</h1>
+  </div>
+  <span class="plate" title="The engine's version, and the JPL ephemeris it starts from and is checked against"><b>ENGINE</b><span id="ver"></span><b>REF</b><span>DE421 · J2000</span></span>
   <span class="spacer"></span>
   <div class="seg" id="presetSeg" role="tablist" aria-label="System"></div>
   <div data-site-family="lab" style="margin-left:10px;--sl-accent:var(--accent)"></div>
@@ -218,7 +275,7 @@
         <div class="tip" id="diagTip"></div>
       </div>
       <div class="legend"><span style="--c:var(--series-1)">Energy</span><span style="--c:var(--series-2)">Angular momentum</span></div>
-      <p class="note">Relative error on a log scale. Symplectic methods wobble around a fixed level; the others climb.</p>
+      <p class="note">Relative error on a log scale. Symplectic methods wobble around a fixed level; the others climb. The shaded band is the range the energy error kept to over the first fifth of the run: a method that holds stays inside it.</p>
     </section>
 
     <section>
@@ -412,7 +469,7 @@
     selected: 1, trails: [], behind: false,
   };
 
-  $('ver').textContent = 'engine v' + NB.VERSION;
+  $('ver').textContent = 'v' + NB.VERSION;
 
   // ------------------------------------------------------------ setup
   INTEG_ORDER.forEach((k) => { const o = document.createElement('option'); o.value = k; o.textContent = NB.INTEGRATORS[k].label; $('integSel').appendChild(o); });
@@ -542,6 +599,30 @@
   }
   function fmtAU(r) { return r >= 1 ? r + ' AU' : r >= 0.01 ? r + ' AU' : (r * NB.AU_KM / 1e3).toFixed(0) + 'k km'; }
 
+  // A body's osculating orbit about its parent, from its position and velocity now: points in AU, relative to
+  // the parent, seen from above (the ecliptic's x and y). Null for an orbit that isn't a closed ellipse.
+  function orbitGuide(sys, k) {
+    const p = sys.meta[k].parent; if (p == null || p === k) return null;
+    const r = sys.relPos(k, p), v = [0, 1, 2].map((c) => sys.vel[3 * k + c] - sys.vel[3 * p + c]), mu = sys.centralMu(k);
+    const R = Math.hypot(...r), V2 = v[0] ** 2 + v[1] ** 2 + v[2] ** 2, en = V2 / 2 - mu / R;
+    if (!(en < 0) || !(R > 0)) return null;
+    const a = -mu / (2 * en);
+    const h = [r[1] * v[2] - r[2] * v[1], r[2] * v[0] - r[0] * v[2], r[0] * v[1] - r[1] * v[0]];
+    const rv = r[0] * v[0] + r[1] * v[1] + r[2] * v[2];
+    const ev = [0, 1, 2].map((c) => ((V2 - mu / R) * r[c] - rv * v[c]) / mu), e = Math.hypot(...ev);
+    if (!(e < 0.98)) return null;
+    const H = Math.hypot(...h); if (!(H > 0)) return null;
+    // perifocal axes: P toward the periapsis, Q a quarter turn on in the direction of motion
+    const P = e > 1e-6 ? ev.map((x) => x / e) : r.map((x) => x / R);
+    const hn = h.map((x) => x / H), Q = [hn[1] * P[2] - hn[2] * P[1], hn[2] * P[0] - hn[0] * P[2], hn[0] * P[1] - hn[1] * P[0]];
+    const b = a * Math.sqrt(1 - e * e), out = [];
+    for (let i = 0; i < 180; i++) {
+      const E = (i / 180) * 2 * Math.PI, x = a * (Math.cos(E) - e), y = b * Math.sin(E);
+      out.push([x * P[0] + y * Q[0], x * P[1] + y * Q[1]]);
+    }
+    return out;
+  }
+
   function draw() {
     if (!S.sys || !W) return;
     const sys = S.sys, o = frameOrigin();
@@ -555,14 +636,26 @@
       const rp = ringRadiusPx(r); ctx.beginPath(); ctx.arc(cx, cy, rp, 0, 2 * Math.PI); ctx.stroke();
       ctx.fillText(fmtAU(r), cx + rp * 0.7071 + 4, cy + rp * 0.7071 + 12);
     }
+    // orbit guides: each body's osculating ellipse about what it orbits, from its state right now, so the paths
+    // show from the first frame (the trails then show where the integration actually went)
+    for (let k = 1; k < sys.n; k++) {
+      const pts = orbitGuide(sys, k); if (!pts) continue;
+      const m = sys.meta[k], p0 = sys.meta[k].parent, ox = sys.pos[3 * p0] - o[0], oy = sys.pos[3 * p0 + 1] - o[1];
+      const scr = pts.map(([x, y]) => toScreen(ox + x, oy + y));
+      let ext = 0; for (const [px, py] of scr) ext = Math.max(ext, Math.abs(px - scr[0][0]), Math.abs(py - scr[0][1]));
+      if (ext < 6) continue;   // (a moon's orbit too small to see at this zoom)
+      ctx.strokeStyle = m.color; ctx.globalAlpha = k === S.selected ? 0.5 : 0.17; ctx.lineWidth = k === S.selected ? 1.2 : 1;
+      ctx.beginPath(); scr.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py))); ctx.closePath(); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
     // trails
     for (let k = 0; k < sys.n; k++) {
       const tr = S.trails[k]; if (tr.len < 2) continue;
-      ctx.strokeStyle = sys.meta[k].color; ctx.lineWidth = k === S.selected ? 1.5 : 1;
+      ctx.strokeStyle = sys.meta[k].color; ctx.lineWidth = k === S.selected ? 2 : 1.4;
       const start = (tr.head - tr.len + TRAIL_CAP) % TRAIL_CAP;
       // fade from old to new in 4 segments
       for (let seg = 0; seg < 4; seg++) {
-        ctx.globalAlpha = 0.12 + 0.18 * seg;
+        ctx.globalAlpha = 0.16 + 0.26 * seg;
         ctx.beginPath();
         const a = Math.floor(seg * (tr.len - 1) / 4), b = Math.floor((seg + 1) * (tr.len - 1) / 4);
         for (let i = a; i <= b; i++) {
@@ -586,6 +679,11 @@
       const trueR = (m.radiusKm / NB.AU_KM) * pxPerAU();
       if (S.scale === 'linear' && trueR > r) r = trueR;
       ctx.globalAlpha = r > 20 ? 0.8 : 1;
+      if (k === 0 || m.type === 'star') {   // a star: a soft glow around it
+        const g = ctx.createRadialGradient(px, py, r * 0.5, px, py, r * 4.5);
+        g.addColorStop(0, m.color); g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.globalAlpha = 0.35; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, r * 4.5, 0, 2 * Math.PI); ctx.fill(); ctx.globalAlpha = r > 20 ? 0.8 : 1;
+      }
       ctx.fillStyle = m.color; ctx.beginPath(); ctx.arc(px, py, r, 0, 2 * Math.PI); ctx.fill();
       ctx.globalAlpha = 1;
       if (k === S.selected) { ctx.strokeStyle = css('--text-primary'); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(px, py, r + 5, 0, 2 * Math.PI); ctx.stroke(); }
@@ -593,15 +691,36 @@
     });
     // labels: selected first, then the star, then outward; skip any that would collide
     const labelOrder = [pts[pts.length - 1]].concat(pts.slice(0, -1).sort((a, b) => (a.k === 0 ? -1 : b.k === 0 ? 1 : 0)));
+    // (each label tries the four corners beside its body, then spots farther out joined by a thin leader line;
+    // only if none is free is it left off)
+    let p0k = -1;
+    const hits = (box) => placed.some((q) => !(box[2] < q[0] || box[0] > q[2] || box[3] < q[1] || box[1] > q[3])) ||
+      pts.some((q) => q.k !== p0k && q.px + q.r > box[0] && q.px - q.r < box[2] && q.py + q.r > box[1] && q.py - q.r < box[3]);
     for (const p of labelOrder) {
-      const m = sys.meta[p.k];
+      const m = sys.meta[p.k]; p0k = p.k;
       const text = p.k === 0 ? m.name : m.name.replace('TRAPPIST-1 ', '');
-      const tw = ctx.measureText(text).width, lx = p.px + p.r + 5, ly = p.py - p.r - 3;
-      const box = [lx - 2, ly - 12, lx + tw + 2, ly + 3];
-      if (placed.some((q) => !(box[2] < q[0] || box[0] > q[2] || box[3] < q[1] || box[1] > q[3]))) continue;
-      placed.push(box);
-      ctx.fillStyle = p.k === S.selected ? css('--text-primary') : css('--text-secondary');
-      ctx.fillText(text, lx, ly);
+      const tw = ctx.measureText(text).width, R = p.r;
+      const near = [[R + 5, -R - 3], [-R - 5 - tw, -R - 3], [R + 5, R + 12], [-R - 5 - tw, R + 12]].map(([dx, dy]) => [dx, dy, false]);
+      const far = [];
+      for (const d of [26, 42, 60]) for (const a of [-45, -135, 45, 135, -90, 90, 0, 180]) {
+        const ar = a * Math.PI / 180, ex = Math.cos(ar) * (R + d), ey = Math.sin(ar) * (R + d);
+        far.push([ex >= 0 ? ex + 2 : ex - tw - 2, ey + 4, true, ex, ey]);
+      }
+      let done = false;
+      for (const c of near.concat(far)) {
+        const lx = p.px + c[0], ly = p.py + c[1], box = [lx - 2, ly - 12, lx + tw + 2, ly + 3];
+        if (box[0] < 2 || box[2] > W - 2 || box[1] < 2 || box[3] > H - 2 || hits(box)) continue;
+        placed.push(box);
+        if (c[2]) {   // a leader line from the body's edge to the label
+          const L = Math.hypot(c[3], c[4]) || 1;
+          ctx.strokeStyle = css('--text-muted'); ctx.globalAlpha = 0.7; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(p.px + c[3] / L * (R + 2), p.py + c[4] / L * (R + 2)); ctx.lineTo(p.px + c[3], p.py + c[4]); ctx.stroke(); ctx.globalAlpha = 1;
+        }
+        ctx.fillStyle = p.k === S.selected ? css('--text-primary') : css('--text-secondary');
+        ctx.fillText(text, lx, ly);
+        done = true; break;
+      }
+      if (!done && p.k === S.selected) { ctx.fillStyle = css('--text-primary'); ctx.fillText(text, p.px + R + 5, p.py - R - 3); }
     }
     // barycenter marker
     const [bx, by] = toScreen(-o[0], -o[1]);
@@ -647,8 +766,20 @@
     c.textAlign = 'center';
     for (let x = Math.ceil(xMin / xt) * xt; x <= xMax + 1e-9; x += xt) c.fillText(opts.xTick ? opts.xTick(x) : fmtNum(+x.toPrecision(6)), X(x), h - 8);
     c.textAlign = 'right'; if (opts.xUnit) c.fillText(opts.xUnit, w - padR, h - 8 - 14);
+    if (opts.band && log) {
+      const yl = tf(opts.band.lo), yh = tf(opts.band.hi);
+      if (isFinite(yl) && isFinite(yh)) {
+        const top = Y(Math.min(yMax, yh)), bot = Y(Math.max(yMin, yl));
+        c.fillStyle = 'rgba(63,191,174,0.09)'; c.fillRect(padL, top, w - padL - padR, Math.max(1, bot - top));
+        c.strokeStyle = 'rgba(63,191,174,0.35)'; c.setLineDash([3, 4]); c.lineWidth = 1;
+        c.beginPath(); c.moveTo(padL, top); c.lineTo(w - padR, top); c.moveTo(padL, bot); c.lineTo(w - padR, bot); c.stroke(); c.setLineDash([]);
+        if (opts.band.label) { c.fillStyle = 'rgba(63,191,174,0.75)'; c.textAlign = 'left'; c.fillText(opts.band.label, padL + 6, top - 4 > padT + 6 ? top - 4 : bot + 11); }
+      }
+    }
     c.lineWidth = 2; c.lineJoin = 'round';
+    c.shadowBlur = 6;
     for (const s of series) {
+      c.shadowColor = s.color;
       c.strokeStyle = s.color; c.beginPath(); let started = false;
       for (let i = 0; i < s.x.length; i++) {
         const l = tf(s.y[i]); if (!isFinite(l)) { started = false; continue; }
@@ -657,6 +788,7 @@
       }
       c.stroke();
     }
+    c.shadowBlur = 0; c.shadowColor = 'transparent';
     canvas._map = { xMin, xMax, padL, padR, w, series, yFmt: opts.yFmt || ((v) => (v > 0 || !log ? v.toExponential(2) : '0')) };
   }
   // Back compat name used by the Step 1 panels
@@ -687,10 +819,17 @@
     if (!S.diag) return;
     const d = S.diag, t0 = S.sys.t0;
     const xs = d.t.map((t) => Math.abs(t - t0) / 365.25);
+    // the band: the range the energy error kept to over the first fifth of the run (once there's enough of a run)
+    let band = null;
+    if (xs.length >= 30) {
+      const end = xs[xs.length - 1], early = [];
+      for (let i = 1; i < xs.length && xs[i] <= end / 5; i++) if (d.dE[i] > 0) early.push(d.dE[i]);
+      if (early.length >= 5) band = { lo: Math.min(...early), hi: Math.max(...early), label: 'early range' };
+    }
     drawLogChart($('diagChart'), [
       { name: 'Energy', color: SERIES[0], x: xs, y: d.dE },
       { name: 'Ang. mom.', color: SERIES[1], x: xs, y: d.dL },
-    ], { xUnit: 'years' });
+    ], { xUnit: 'years', band });
   }
   attachTip($('diagChart'), $('diagTip'), (x) => x.toFixed(2) + ' yr');
 
